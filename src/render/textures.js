@@ -39,7 +39,7 @@ const GEN = [
  float broom=fbm2(uv,ivec2(5,210),2,5);
  vec3 ag=wor(uv,ivec2(150),9); float wearm=sst(.47,.66,fbm(uv,4,5,60));
  float stone=sst(.42,.2,ag.x)*wearm;
- vec2 w=uv+.03*vec2(fbm(uv,6,3,70),fbm(uv,6,3,80)); vec3 c=wor(w,ivec2(3),12); float ck=sst(.022,.0,c.y-c.x)*sst(.44,.6,fbm(uv,2,3,90));
+ vec2 w=uv+.09*vec2(fbm(uv,5,3,70),fbm(uv,5,3,80))+.012*vec2(fbm(uv,34,3,71),fbm(uv,34,3,81)); vec3 c=wor(w,ivec2(3),12); float ck=sst(.0085,.0,c.y-c.x)*sst(.50,.60,fbm(uv,3,4,90));
  vec3 pt=wor(uv,ivec2(60),14); float pit=sst(.13,.05,pt.x)*step(.72,pt.z);
  float oil=sst(.60,.74,fbm(uv+.7,3,4,44));
  alb=mix(vec3(.30,.285,.262),vec3(.40,.385,.355),mot)*(.72+.5*mot2);
@@ -92,7 +92,7 @@ const GEN = [
 /* 9 rubber / cable sheath */`
  float a=fbm(uv,40,3,2), b=fbm(uv,5,4,5); alb=vec3(.028,.028,.030)*(.7+.7*b); alb=mix(alb,vec3(.10,.095,.085),sst(.55,.75,b)*.4); r=.56+.2*a; m=0.; h=.0002*a; f=b;`,
 /* 10 gunite fireproofing: trowelled lumps, blowholes, shrinkage cracks */`
- float a=fbm(uv,7,6,2), b=fbm2(uv,ivec2(8,18),4,13); vec3 bh=wor(uv,ivec2(38),3), c=wor(uv+.05*vec2(a,b),ivec2(3,2),9); float hole=sst(.02+.13*bh.z,.0,bh.x)*step(.78,bh.z)*sst(.45,.6,a), ck=sst(.02,.0,c.y-c.x);
+ float a=fbm(uv,7,6,2), b=fbm2(uv,ivec2(8,18),4,13); vec3 bh=wor(uv,ivec2(38),3), c=wor(uv+.05*vec2(a,b),ivec2(3,2),9); float hole=sst(.02+.13*bh.z,.0,bh.x)*step(.78,bh.z)*sst(.45,.6,a), ck=sst(.011,.0,c.y-c.x)*sst(.50,.66,fbm2(uv+.17,ivec2(4,5),3,71));
  float st=fbm2(uv,ivec2(22,2),4,40);
  alb=mix(vec3(.25,.24,.22),vec3(.40,.385,.35),a); alb*=1.-.4*hole; alb*=1.-.55*ck; alb*=1.-.35*sst(.46,.68,st); alb=mix(alb,vec3(.26,.15,.08),sst(.60,.72,fbm2(uv+.3,ivec2(14,2),4,55))*.5);
  r=.92; m=0.; h=.005*a+.004*b-.003*hole-.0032*ck; f=clamp(a-.4*ck,0.,1.);`,

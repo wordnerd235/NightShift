@@ -31,7 +31,7 @@ export const LIGHT = {
   ambientDown: [0.012, 0.013, 0.013], // light bounced off wet ground
   fogColor: [0.0062, 0.0080, 0.0098],
   fogDensity: 0.0050,              // extinction per metre
-  fogScatter: 0.052,               // brightness of light shafts
+  fogScatter: 0.037,               // brightness of light shafts
 };
 
 // ---------------------------------------------------------------- tags used on signs, radio and report

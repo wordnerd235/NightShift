@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LAYER_PARAMS, LAYERS } from './textures.js';
 
 export const MAXL = 16;       // lamps evaluated per pixel (index 0 is always the flashlight)
-export const LAMP_NEAR = 0.12;
+export const LAMP_NEAR = 0.55;
 const v4s = (n) => Array.from({ length: n }, () => new THREE.Vector4());
 const u = (value) => ({ value });
 
@@ -83,6 +83,7 @@ void main(){
   int ly=int(vM.x+.5); int ch=int(vM.y+.5); float wear=vM.z/255.; float emis=vM.w/255.; vec4 lp=LP[ly];
   vec2 uv=vUv/lp.x; vec2 gx=dFdx(uv),gy=dFdy(uv); float jit=ign(gl_FragCoord.xy);
 #ifdef GRATING
+  float gAO=1.;
   { // bearing bars across uv.x, cross rods along uv.y, traced through the bar depth
     vec2 g=vUv; vec2 fw=fwidth(g)+1e-5; vec3 Tx=normalize(dFdx(vP)*dFdy(vUv).y-dFdy(vP)*dFdx(vUv).y); Tx*=sign(dFdx(vUv).x*dFdy(vUv).y-dFdy(vUv).x*dFdx(vUv).y); float vy=max(abs(dot(V,Ng)),.04);
     float p=.0302,t=.0048,dep=.030; float sl=dot(V,Tx)/vy*dep*sign(dot(Ng,V)); float a=mod(g.x,p); float w=t+abs(sl); float x=sl>0.?a:p-a+t; x=mod(x,p);
@@ -93,6 +94,8 @@ void main(){
     #else
     outC.a=1.; if(al<.35+.3*jit) discard;
     #endif
+    // between the bar tops you look at their shaded flanks: darker the deeper the ray gets; averaged once the bars are too fine to resolve
+    float fl=x>t?1.-.78*clamp((x-t)/max(abs(sl),1e-4),0.,1.):1.; float tw=clamp(t/min(w,p),0.,1.); gAO=mix(fl,mix(.34,1.,tw),smoothstep(p*.16,p*.55,fw.x));
     if(x>t&&rod<.5&&fw.x<.012) Ng=normalize(mix(Ng,Tx*sign(sl),.75)); }
 #endif
   vec4 ta=textureGrad(tA,vec3(uv,ly),gx,gy), tb=textureGrad(tB,vec3(uv,ly),gx,gy);
@@ -150,7 +153,7 @@ void main(){
   vec3 dif=vec3(0.),spc=vec3(0.),bnc=vec3(0.); vec3 Pb=vP+Ng*(.012+.0022*dist);
   int NL=uLN; 
   for(int i=0;i<${MAXL};i++){ if(i>=NL) break; vec3 lv=uLP[i].xyz-vP; float d2=dot(lv,lv); float rg=uLP[i].w; if(d2>rg*rg) continue; float d=sqrt(d2); vec3 l=lv/d; float at=atten(i,d2); vec3 E=uLC[i].rgb*at;
-    if(i>0) bnc+=min(uLC[i].rgb,vec3(260.,150.,120.))*.0042*max(1.-d/rg,0.)*(.62-.38*N.y)/(1.+d2*.03);
+    if(i>0) bnc+=min(uLC[i].rgb,vec3(260.,150.,120.))*.0034*max(1.-d/rg,0.)*(.62-.38*N.y)/(1.+d2*.03);
     if(dot(N,l)<=0.) continue; float c=cone(i,l); if(c<=0.) continue;
     float s=lampShadow(i,Pb-uLP[i].xyz,jit); if(s<=0.) continue; float aw=clamp(al+.055/d,0.,1.); ggx(N,V,l,aw*aw,k,NV,E*c*s,dif,spc); }
   float a2=al*al;
@@ -175,6 +178,9 @@ void main(){
     col+=e; }
 #if !defined(GRATING)||!defined(A2C)
   outC.a=1.;
+#endif
+#ifdef GRATING
+  col*=gAO;
 #endif
   outC.rgb=min(max(col,vec3(0.)),vec3(120.));
 }`;
