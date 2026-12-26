@@ -30,7 +30,7 @@ is fed slowly. The reaction is exothermic. A jacket on the vessel removes heat w
 | TT-201, TIC-201, TV-201 | **BPCS** reactor temperature loop. TV-201 throttles cooling water to the jacket | TV-201 fails **open** (air to close) |
 | TG-201 | Local dial thermometer in its **own** thermowell | - |
 | TT-202 A/B/C, TSHH-202 | **SIS** high-high temperature trip, 2oo3, 110 C | De-energize to trip |
-| PT-203 A/B/C, PSHH-203 | **SIS** high-high pressure trip, 2oo3, 8.0 barg | De-energize to trip |
+| PT-203 A/B/C, PSHH-203 | **SIS** high-high pressure trip, 2oo3, 8.3 barg | De-energize to trip |
 | PG-203 | Local pressure gauge on the reactor | - |
 | PSV-204 | Relief valve, set 10.0 barg (MAWP), to flare header | - |
 | P-205 A/B, PG-205 A/B | Jacket cooling water pumps, local discharge gauges | - |

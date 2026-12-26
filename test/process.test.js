@@ -21,12 +21,12 @@ test('heat generation is exponential in temperature, jacket removal is linear', 
 for (const c of causes) {
   test(`${c}: nobody acts -> the pressure trip works, too late, and containment is lost`, () => {
     const s = play(c); assert.equal(s.outcome, 'loss'); const e = s.p.events.map((x) => x.id); assert.ok(e.indexOf('esd') >= 0 && e.indexOf('esd') < e.indexOf('psv-lift') && e.indexOf('psv-lift') < e.indexOf('rupture'), e.join()); assert.equal(s.p.esdBy, 'PSHH-203');
-    assert.ok(s.lostCooling < s.lostESD, 'cooling is lost before shutdown is lost'); assert.ok(s.lostESD <= s.p.events.find((x) => x.id === 'esd').t, 'the shutdown limit passes before PSHH-203 acts'); assert.ok(min(s) > 7.5 && min(s) < 13, `run length ${min(s).toFixed(1)} min`);
+    assert.ok(s.lostCooling < s.lostESD, 'cooling is lost before shutdown is lost'); assert.ok(s.lostESD !== null && s.esdSaves === false); assert.ok(s.lostESD <= s.p.events.find((x) => x.id === 'esd').t, 'the shutdown limit passes before PSHH-203 acts'); assert.ok(min(s) > 7.5 && min(s) < 13, `run length ${min(s).toFixed(1)} min`);
     const psv = s.p.events.find((x) => x.id === 'psv-lift').t, r = s.p.events.find((x) => x.id === 'rupture').t; console.log(`   ${c}: cooling lost ${(s.lostCooling / 360).toFixed(1)} min, ESD lost ${(s.lostESD / 360).toFixed(1)}, PSHH ${(s.p.events.find((x) => x.id === 'esd').t / 360).toFixed(1)}, PSV ${(psv / 360).toFixed(2)}, rupture ${(r / 360).toFixed(2)} min`);
   });
   test(`${c}: right fix at 100 C -> cooling restored`, () => { const s = play(c, [[at(100), fix[c]]]); assert.equal(s.outcome, 'restored'); assert.ok(s.p.peakT < 118, `peak ${s.p.peakT}`); assert.ok(!s.p.esd); });
   test(`${c}: right fix after the point of no return -> not restored`, () => { const s = play(c, [[(x) => x.lostCooling !== null && x.p.T >= 122, fix[c]]]); assert.notEqual(s.outcome, 'restored'); });
-  test(`${c}: ESD at 112 C -> shutdown`, () => { const s = play(c, [[at(112), (x) => x.pressESD('HS-200B')]]); assert.equal(s.outcome, 'shutdown'); assert.ok(!s.p.psvLifted, 'relief valve not needed'); });
+  test(`${c}: ESD at 112 C -> shutdown`, () => { const s = play(c, [[at(112), (x) => x.pressESD('HS-200B')]]); assert.equal(s.outcome, 'shutdown'); assert.equal(s.esdSaves, true); assert.ok(!s.p.psvLifted, 'relief valve not needed'); });
   test(`${c}: ESD after its own limit -> loss`, () => { const s = play(c, [[(x) => x.lostESD !== null && x.p.T >= 130, (x) => x.pressESD('HS-200B')]]); assert.equal(s.outcome, 'loss'); });
   test(`${c}: with TSHH-202 in service the unit trips itself safely`, () => { const s = play(c, [], { opts: { tshhBypassed: false } }); assert.equal(s.outcome, 'shutdown'); assert.equal(s.p.esdBy, 'TSHH-202'); });
 }
@@ -45,5 +45,5 @@ test('wrong fixes follow the physics', () => {
   s = play('valve', [[at(90), (x) => x.call('open')]]); assert.equal(s.outcome, 'loss');
 });
 test('stopping the feed buys time but does not cool the reactor', () => { const a = play('valve'), b = play('valve', [[after(120), (x) => x.call('feed')]]); assert.equal(b.outcome, 'loss'); assert.ok(b.real > a.real + 20, `${b.real} vs ${a.real}`); });
-test('the pressure trip is a real layer: with the feed stopped early and healthy cooling water it saves the unit', () => { const s = play('transmitter', [[after(60), (x) => x.call('feed')]]); assert.equal(s.outcome, 'shutdown'); assert.equal(s.p.esdBy, 'PSHH-203'); });
+test('the pressure trip is a real layer: with the feed stopped early and healthy cooling water it saves the unit', () => { const s = play('transmitter', [[after(120), (x) => x.call('feed')]], { limit: 2400 }); assert.equal(s.outcome, 'shutdown'); assert.equal(s.p.esdBy, 'PSHH-203'); });
 test('settings are ordered the way a layer-of-protection analysis would expect', () => { assert.ok(SAFETY.tSet < SAFETY.tHigh && SAFETY.tHigh < SAFETY.tFeedStop && SAFETY.tFeedStop < SAFETY.tshh); assert.ok(SAFETY.pHigh < SAFETY.pshh && SAFETY.pshh < SAFETY.psvSet && SAFETY.psvSet < SAFETY.ruptureBarg); });

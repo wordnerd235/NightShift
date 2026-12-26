@@ -26,6 +26,6 @@ export class Storm {
   apply(k) {
     this.k = k; const d = this.dawn, c = U.uSunC.value, F = STORM.flash; if (d > 0.01 && k < 0.02) { c.setRGB(...LIGHT.dawnSun).multiplyScalar(d * d); if (!this._dawnSh) { this._dawnSh = true; this.g.renderSunShadow(new THREE.Vector3(0.80, 0.16, -0.46)); } } else c.setRGB(F[0] * k, F[1] * k, F[2] * k);
     const a = U.uAmbU.value, A = LIGHT.ambientUp, B = LIGHT.dawnAmbient; a.setRGB(A[0] * (1 - d) + B[0] * d + 0.06 * k, A[1] * (1 - d) + B[1] * d + 0.092 * k, A[2] * (1 - d) + B[2] * d + 0.15 * k); const g = LIGHT.ambientDown; U.uAmbD.value.setRGB(g[0] * (1 + d * 5), g[1] * (1 + d * 5), g[2] * (1 + d * 5));
-    const fo = LIGHT.fogColor; U.uFogC.value.setRGB(fo[0] + 0.24 * d + 0.03 * k, fo[1] + 0.22 * d + 0.045 * k, fo[2] + 0.23 * d + 0.075 * k); S.uDawn.value = d; S.uGlow.value = 1 - 0.85 * d; if (this.fl) { const v = this.fl.dir; S.uFlash.value.set(v.x, v.y, v.z, 1.25 * k); } else S.uFlash.value.w = 0; const on = !!this.fl?.bolt && k > 0.05; this.bolt.visible = on; this.bm.uniforms.uK.value = this.reduced ? 5 * k : 26 * k;
+    const fo = LIGHT.fogColor; U.uFogC.value.setRGB(fo[0] + 0.155 * d + 0.03 * k, fo[1] + 0.175 * d + 0.045 * k, fo[2] + 0.215 * d + 0.075 * k); S.uDawn.value = d; S.uGlow.value = 1 - 0.85 * d; if (this.fl) { const v = this.fl.dir; S.uFlash.value.set(v.x, v.y, v.z, 1.25 * k); } else S.uFlash.value.w = 0; const on = !!this.fl?.bolt && k > 0.05; this.bolt.visible = on; this.bm.uniforms.uK.value = this.reduced ? 5 * k : 26 * k;
   }
 }

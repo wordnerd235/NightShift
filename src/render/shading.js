@@ -152,7 +152,7 @@ void main(){
     float s=lampShadow(i,Pb-uLP[i].xyz,jit); if(s<=0.) continue; float aw=clamp(al+.055/d,0.,1.); ggx(N,V,l,aw*aw,k,NV,E*c*s,dif,spc); }
   float a2=al*al;
   if(uSunC.r+uSunC.b>.001){ float s=sunSh(vP+Ng*.05,jit); if(s>0.) ggx(N,V,uSunD,max(a2,.0004),k,NV,uSunC*s,dif,spc); }
-  if(uFlC.r>.001){ vec3 lv=uFlP-vP; float d=length(lv); float s=flSh(vP+Ng*.06,jit,5.); if(s>0.){ float aw=clamp(al+.05,0.,1.); ggx(N,V,lv/d,aw*aw,k,NV,uFlC*s*15600./(d*d),dif,spc); } bnc+=uFlC*(.035+.055*max(dot(N,normalize(vec3(lv.x,lv.y*.6,lv.z))),0.))*skyv; }
+  if(uFlC.r>.001){ vec3 lv=uFlP-vP; float d=length(lv); float s=flSh(vP+Ng*.06,jit,5.); if(s>0.){ float aw=clamp(al+.05,0.,1.); ggx(N,V,lv/d,aw*aw,k,NV,uFlC*s*15600./(d*d),dif,spc); } bnc+=uFlC*(.011+.024*max(dot(N,normalize(vec3(lv.x,lv.y*.6,lv.z))),0.))*skyv; }
   // ambient: sky dome plus captured surroundings
   vec3 R=reflect(-V,N); float sv=mix(.22,1.,skyv); vec3 amb=mix(uAmbD,uAmbU,N.y*.5+.5)*sv+bnc;
   vec3 irr=textureLod(tEnv,N,6.).rgb*uEnvK*.8*PI; amb+=irr*mix(.45,1.,skyv);

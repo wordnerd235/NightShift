@@ -3,17 +3,17 @@ import * as THREE from 'three';
 import { U, COMMON, LIGHTS, RAINMAP, MAXL } from './shading.js';
 import { LAYER } from './layers.js';
 
-export const S = { uFlash: { value: new THREE.Vector4(0, 0.2, -1, 0) }, uDawn: { value: 0 }, uCover: { value: 1 }, uGlow: { value: 1 }, uSteam: { value: 1 } };
+export const S = { uFlash: { value: new THREE.Vector4(0, 0.2, -1, 0) }, uDawn: { value: 0 }, uCover: { value: 1 }, uGlow: { value: 1 }, uSteam: { value: 1 }, uBoom: { value: new THREE.Vector4(0, 20, 0, 0) } };
 
 // ------------------------------------------------------------------ sky dome
 export function makeSky(scene, q) {
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...S }, defines: { SKYS: q.skySteps },
     vertexShader: 'out vec3 vD; void main(){ vec4 w=vec4(position*900.+cameraPosition,1.); vD=position; gl_Position=projectionMatrix*viewMatrix*w; gl_Position.z=gl_Position.w*.9999999; }',
-    fragmentShader: `${COMMON} in vec3 vD; layout(location=0) out vec4 o; uniform sampler2D tN; uniform float uTime,uDawn,uCover,uGlow; uniform vec4 uFlash; uniform vec3 uFlP,uFlC;
+    fragmentShader: `${COMMON} in vec3 vD; layout(location=0) out vec4 o; uniform sampler2D tN; uniform float uTime,uDawn,uCover,uGlow; uniform vec4 uFlash,uBoom; uniform vec3 uFlP,uFlC;
  float cl(vec2 p){ vec2 w=vec2(uTime*.0009,uTime*.0004); float lod=clamp(log2(length(p-cameraPosition.xz)/900.),0.,6.); float a=textureLod(tN,p*.00016+w*.6,lod*.4).r; float b=textureLod(tN,p*.00047+w+a*.16,lod*.7).r; float c=textureLod(tN,p*.0015+w*1.7+b*.10,lod).r; float e=textureLod(tN,p*.0048+w*2.5+c*.06,lod+.5).r; return a*.44+b*.32+c*.17+e*.07; }
  void main(){ vec3 d=normalize(vD); float y=max(d.y,.0); const float H=520.; float k=H/(y+.055); vec2 p=d.xz*k+cameraPosition.xz; float dist=length(vec3(d.xz*k,H));
   float n=cl(p); float th=smoothstep(.36,.64,n); // thickness
-  vec2 toF=normalize(uFlP.xz-p+1e-3); float nF=cl(p+toF*110.); float relF=clamp(.62+(n-nF)*7.,.05,1.9);
+  vec2 toF=normalize(uFlP.xz-p+1e-3); float nF=cl(p+toF*110.); float relF=clamp(.55+(n-nF)*11.,.02,2.4);
   float hz=exp(-y*5.5);
   vec3 c=mix(vec3(.0050,.0070,.0098),vec3(.0017,.0024,.0036),th); // cloud body, thin parts brighter
   // glow of the rest of the site on the cloud base
@@ -21,7 +21,9 @@ export function makeSky(scene, q) {
   // lightning inside the cloud
   { vec3 fd=normalize(uFlash.xyz); float cs=max(dot(d,fd),0.); float g=pow(cs,7.)*1.0+pow(cs,60.)*2.4+.075; vec2 toL=normalize(fd.xz*600.-p*.2+1e-3); float nl=cl(p+toL*110.); float rel=clamp(.55+(nl-n)*5.,.04,2.2); c+=uFlash.w*vec3(.40,.56,1.)*.62*g*rel*mix(1.15,.55,th)*(.25+.75*smoothstep(-.02,.12,d.y)); }
   // flare lights the storm from below
-  { float fh=H-uFlP.y; float q=dot(p-uFlP.xz,p-uFlP.xz)+fh*fh; float e=fh/(q*sqrt(q))*1.05e6*.62; vec3 fc=uFlC*vec3(1.,.86,.72); c+=fc*e*relF*(.35+.8*th)*.030; vec3 fd=normalize(uFlP-cameraPosition); float cs=max(dot(d,fd),0.); c+=uFlC*(pow(cs,18.)*.020+pow(cs,140.)*.05); }
+  { float fh=H-uFlP.y; float q=dot(p-uFlP.xz,p-uFlP.xz)+fh*fh; float e=fh/(q*sqrt(q))*2.1e5; e=e/(1.+e*.35); vec3 fc=uFlC*vec3(1.,.80,.62); c+=fc*e*relF*(.18+1.0*th*th)*.036; vec3 fd=normalize(uFlP-cameraPosition); float cs=max(dot(d,fd),0.); c+=uFlC*(pow(cs,30.)*.006+pow(cs,260.)*.030); }
+  // fireball
+  if(uBoom.w>0.){ float q=dot(p-uBoom.xz,p-uBoom.xz)+2.2e5; float e=5.2e7/(q*sqrt(q)); float nb=cl(p+normalize(uBoom.xz-p+1e-3)*110.); c+=uBoom.w*vec3(1.,.42,.13)*e*clamp(.55+(n-nb)*11.,.02,2.4)*(.18+th*th)*.55; vec3 bd=normalize(vec3(uBoom.xyz)-cameraPosition); c+=uBoom.w*vec3(1.,.40,.12)*pow(max(dot(d,bd),0.),40.)*.012; }
   // dawn: gap under the cloud deck in the east
   { float e=max(dot(normalize(d.xz+1e-4),normalize(vec2(.86,-.5))),0.); float gap=smoothstep(.0,.05,d.y)*smoothstep(.34,.10,d.y+(n-.5)*.16); vec3 warm=mix(vec3(1.,.42,.16),vec3(.95,.62,.45),smoothstep(0.,.2,d.y)); vec3 zen=mix(vec3(.105,.135,.19),vec3(.20,.245,.31),1.-th); float brk=smoothstep(.62,.42,n);
     vec3 dc=zen*(.55+.45*e)+warm*gap*(.10+1.5*pow(e,3.))+vec3(.55,.30,.22)*th*exp(-y*3.2)*pow(e,2.)*.9; dc+=vec3(.16,.22,.32)*brk*.8; c=mix(c,dc*.95,uDawn); }
@@ -33,7 +35,7 @@ const FXV = `${COMMON} ${LIGHTS} ${RAINMAP}
 uniform float uTime; uniform vec3 uAmbU,uAmbD;
 // light arriving at a small particle, with forward scattering toward the eye
 vec3 partLight(vec3 p,float fwd){ vec3 L=(uAmbU+uAmbD)*1.4; vec3 V=normalize(cameraPosition-p); for(int i=0;i<${MAXL};i++){ if(i>=uLN) break; vec3 v=p-uLP[i].xyz; float d2=dot(v,v); if(d2>uLP[i].w*uLP[i].w) continue; vec3 l=-v/sqrt(d2); float c=cone(i,l); if(c<=0.) continue; float ph=mix(1.,.35+2.6*pow(max(-dot(l,V),0.),5.),fwd); L+=uLC[i].rgb*atten(i,d2+.35)*c*lampShadow1(i,v)*ph; }
- if(uSunC.b>.001) L+=uSunC*.8; if(uFlC.r>.001){ vec3 l=normalize(uFlP-p); L+=uFlC*(.5+2.2*fwd*pow(max(-dot(l,V),0.),4.))*flSh(p,0.,1.); } return L; }`;
+ if(uSunC.b>.001) L+=uSunC*.8; if(uFlC.r>.001){ vec3 l=normalize(uFlP-p); L+=uFlC*(.12+1.5*fwd*pow(max(-dot(l,V),0.),7.))*flSh(p,0.,1.); } return L; }`;
 const DTEST = 'uniform highp sampler2D tDepth; uniform vec2 uFull; uniform vec4 uProj; float linZ(float d){ return uProj.x*uProj.y/(uProj.y-d*(uProj.y-uProj.x)); }';
 
 function quads(n) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); let s = 12345; for (let i = 0; i < n * 4; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s / 4294967296; } g.setAttribute('aS', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; return g; }

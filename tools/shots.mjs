@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2); const si = args.indexOf('--size'); let [W, H] = [1280, 720]; if (si >= 0) { [W, H] = args[si + 1].split('x').map(Number); args.splice(si, 2); }
 const out = args.shift(); fs.mkdirSync(out, { recursive: true });
-const srv = await createServer({ server: { port: 5199 }, logLevel: 'error' }); await srv.listen();
+const srv = await createServer({ server: { port: 5199, hmr: false, watch: null }, logLevel: 'error' }); await srv.listen();
 const b = await chromium.launch(); let bad = 0;
 // one page, reused for every view that shares a quality level
 const qi = args.indexOf('--q'); const Q = qi >= 0 ? args.splice(qi, 2)[1] : 'high';

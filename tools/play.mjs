@@ -1,0 +1,38 @@
+// Plays full shifts with real keyboard and mouse events in a headless browser, and checks the ending, the report and the console.
+// usage: node tools/play.mjs plan [plan ...]     plans: see PLANS. Runs against docs/ (npm run build first) or the dev server.
+// Rendering is throttled (&skip) because this may run without a GPU. It proves the game logic and controls, not the frame rate.
+import { createServer } from 'vite';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const want = process.argv.slice(2), OUT = '.shots'; fs.mkdirSync(OUT, { recursive: true });
+const srv = await createServer({ server: { port: 5201, hmr: false, watch: null }, logLevel: 'error' }); await srv.listen();
+const b = await chromium.launch(); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class Bot {
+  constructor(p, name) { this.p = p; this.name = name; }
+  st() { return this.p.evaluate(() => { const g = NS.game, q = g.player, s = g.shift; return { x: q.pos.x, y: q.pos.y, z: q.pos.z, yaw: q.yaw, pitch: q.pitch, T: s.p.T, P: s.p.Pg, flow: s.p.flow, state: g.state, end: g.end, out: s.outcome, t: s.p.t, cur: g.inter.cur?.id ?? null, evac: s.evac, fov: g.gfx.camera.fov, lock: !!document.pointerLockElement, line: g.line.length, busy: g.radioBusy }; }); }
+  async aim(tx, ty, tz) { for (let i = 0; i < 9; i++) { const s = await this.st(); const dx = tx - s.x, dy = ty - (s.y + 1.68), dz = tz - s.z; let dy2 = Math.atan2(-dx, -dz) - s.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); const dp = Math.atan2(dy, Math.hypot(dx, dz)) - s.pitch; if (Math.abs(dy2) < 0.012 && Math.abs(dp) < 0.012) return; const k = 0.0021 * (s.fov / 68); const mx = Math.max(-180, Math.min(180, -dy2 / k)), my = Math.max(-180, Math.min(180, -dp / k)); this.mx = (this.mx ?? 320) + mx; this.my = (this.my ?? 180) + my; await this.p.mouse.move(this.mx, this.my); await sleep(25); } }
+  async go(pts, run = true) { for (const [x, z] of pts) { let last = 1e9, stuck = 0; if (run) await this.p.keyboard.down('ShiftLeft'); const s0 = await this.st(); await this.aim(x, s0.y + 1.5, z); await this.p.keyboard.down('KeyW'); for (let i = 0; i < 400; i++) { await sleep(40); const s = await this.st(); const d = Math.hypot(x - s.x, z - s.z); if (d < 0.55) break; if (d > last - 0.01) { if (++stuck > 22) { const e = `stuck at ${s.x.toFixed(1)},${s.z.toFixed(1)} going to ${x},${z}`; await this.p.keyboard.up('KeyW'); throw new Error(e); } } else stuck = 0; last = d; if (i % 4 === 3) { await this.aim(x, s.y + 1.5, z); } if (s.state !== 'play') break; } await this.p.keyboard.up('KeyW'); await this.p.keyboard.up('ShiftLeft'); } }
+  spot(id) { return this.p.evaluate((i) => { const it = NS.game.inter.items.find((q) => q.id === i); return [it.p.x, it.p.y, it.p.z]; }, id); }
+  async use(id, hold = 0, key = 'KeyE') { await this.aim(...await this.spot(id)); await sleep(120); const s = await this.st(); if (s.cur !== id) throw new Error(`looking at ${s.cur}, wanted ${id} from ${s.x.toFixed(2)},${s.z.toFixed(2)}`); await this.p.keyboard.down(key); if (typeof hold === 'function') { for (let i = 0; i < 900 && !(await hold()); i++) await sleep(50); } else await sleep(Math.max(60, hold)); await this.p.keyboard.up(key); }
+  async radio(id) { await this.p.keyboard.press('KeyR'); await sleep(80); const i = await this.p.evaluate((q) => NS.game.opts.findIndex((o) => o.id === q), id); if (i < 0) throw new Error('radio option not offered: ' + id); await this.p.keyboard.press(`Digit${i + 1}`); await sleep(100); }
+  async until(fn, sec) { const t = Date.now(); for (;;) { const s = await this.st(); if (fn(s)) return s; if (Date.now() - t > sec * 1000) throw new Error('timeout, state ' + JSON.stringify(s)); await sleep(150); } }
+}
+const toBoard = [[12.2, 8.6], [6.4, 7.2], [1.7, 4.4]], NOTE = async (b) => { await b.use('TG-201'); await b.use('PG-203'); };
+const PLANS = {
+  valve: { q: 'cause=valve&speed=3', want: 'restored', run: async (b) => { await b.go(toBoard); await NOTE(b); await b.radio('board'); await b.go([[-0.6, 4.4], [-2.9, 4.3]]); await b.use('FG-205'); await b.use('TV-201'); await b.radio('tv'); await b.use('HV-206', () => b.p.evaluate(() => NS.game.shift.p.bypass > 0.999)); await b.until((s) => s.flow > 60, 20); } },
+  pump: { q: 'cause=pump&speed=3', want: 'restored', run: async (b) => { await b.go([[12.2, 8.6], [12.7, 5.6]]); await b.go([[12.75, 3.6]]); await b.use('PG-205A'); await b.radio('pump'); await b.go([[13.0, 2.6]], false); await b.use('HV-205B', () => b.p.evaluate(() => NS.game.shift.p.pumpB.discharge > 0.999)); await b.go([[13.2, 5.5]], false); await b.use('LCS-B'); } },
+  transmitter: { q: 'cause=transmitter&speed=3', want: 'restored', run: async (b) => { await b.go(toBoard); await NOTE(b); await b.radio('board'); await b.radio('tg'); } },
+  esd: { q: 'cause=valve&speed=6', want: 'shutdown', run: async (b) => { await b.go([[12.2, 8.6], [6.4, 7.2], [4.6, 5.6]]); await b.until((s) => s.T > 110, 150); await b.p.evaluate(() => { NS.game.shift.speed = 1; }); await b.use('HS-200B', 1500); await b.until((s) => s.state === 'cine', 60); } },
+  loss: { q: 'cause=transmitter&speed=6', want: 'loss', run: async (b) => { await b.go([[12.2, 8.6], [6.4, 7.2], [1.7, 4.4]]); await b.until((s) => s.evac, 200); await b.p.evaluate(() => { NS.game.shift.speed = 1; }); await b.go([[1.5, 9], [-12, 16.5], [-30, 18.5], [-37.5, 21.6]]); await b.until((s) => s.state === 'cine' || s.end === 'loss', 90); } },
+};
+async function play(name) {
+  const P = PLANS[name], t = Date.now(), p = await b.newPage({ viewport: { width: 640, height: 360 } }), log = []; const say = (s) => console.log(`[${name}] ${((Date.now() - t) / 1000).toFixed(0)} s  ${s}`);
+  p.on('console', (m) => { if (!/GPU stall|ReadPixels|vite|GL Driver/.test(m.text()) && m.type() !== 'log' && m.type() !== 'debug') log.push(`${m.type()}: ${m.text().slice(0, 400)}`); }); p.on('pageerror', (e) => log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 700)));
+  await p.goto(`http://localhost:5201/?q=low&q.tex=64&q.shadowTile=128&q.sun=256&q.rainMap=512&q.rain=300&q.splash=50&q.msaa=0&q.refl=0&fixedres=1&res=90&skip=14&maxfps=60&${P.q}`); await p.waitForSelector('#go', { timeout: 120000 }); await p.click('#go'); const bot = new Bot(p, name); bot.mx = 320; bot.my = 180; await sleep(300); say('started ' + JSON.stringify(await bot.st())); let ok = true;
+  try { await P.run(bot); const s = await bot.until((s) => s.state === 'cine' || s.state === 'report', 200); say(`ending ${s.end} at ${(s.t / 360).toFixed(1)} min, ${s.T.toFixed(0)} C`); await p.evaluate(() => { NS.game.cine.shots.forEach((q) => { q.d = Math.min(q.d, 2.5); }); }); await p.waitForSelector('.rep', { timeout: 90000 }); const h = await p.textContent('.rep h1'), tl = await p.$$eval('.tl li', (l) => l.map((x) => x.textContent)); say(`report: ${h}, ${tl.length} entries\n    ${tl.join('\n    ')}`); await p.setViewportSize({ width: 1280, height: 900 }); await sleep(200); await p.screenshot({ path: `${OUT}/report-${name}.png`, fullPage: false, timeout: 60000 }); if (s.end !== P.want) { ok = false; say(`WRONG ENDING, wanted ${P.want}`); } }
+  catch (e) { ok = false; say('FAIL ' + e.message.slice(0, 500) + ' ' + JSON.stringify(await bot.st().catch(() => 0))); await p.screenshot({ path: `${OUT}/fail-${name}.png`, timeout: 60000 }).catch(() => {}); }
+  if (log.length) { say('console: ' + [...new Set(log)].join('\n    ')); if (log.some((l) => /error/i.test(l))) ok = false; } say(ok ? 'PASS' : 'FAIL'); await p.close(); return ok;
+}
+const res = await Promise.all((want.length ? want : Object.keys(PLANS)).map(play)); await b.close(); await srv.close(); process.exit(res.every(Boolean) ? 0 : 1);

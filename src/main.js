@@ -1,28 +1,49 @@
+// Boot: check the GPU, build the renderer and the world, then hand over to the game or to a fixed review camera.
 import * as THREE from 'three';
+import './ui.css';
 import { Gfx } from './render/gfx.js';
 import { U } from './render/shading.js';
 import { makeSky, makeRain, Steam, S } from './render/atmos.js';
 import { World } from './world/world.js';
+import { Game } from './game/game.js';
+import { menu } from './game/hud.js';
 import { CAMS } from './cams.js';
-import { LIGHT } from './config.js';
+import { LIGHT, GFX, FLARE } from './config.js';
 
-const P = new URLSearchParams(location.search);
-const t0 = performance.now();
-const gfx = new Gfx(document.getElementById('c'), P.get('q') || 'high');
-makeSky(gfx.scene, gfx.q); const rain = makeRain(gfx.fx, gfx); const steam = new Steam(gfx.fx, gfx);
-const world = new World(gfx, steam);
-U.uAmbU.value.setRGB(...LIGHT.ambientUp); U.uAmbD.value.setRGB(...LIGHT.ambientDown); U.uFogC.value.setRGB(...LIGHT.fogColor); U.uFog.value.set(LIGHT.fogDensity, LIGHT.fogScatter, 0, 0);
-gfx.scene.updateMatrixWorld(true);
-gfx.lamps.renderStatic(gfx.renderer, gfx.scene); gfx.renderRainMap(); gfx.renderSunShadow(new THREE.Vector3(0.5, 0.8, 0.35)); gfx.renderFlareShadow(new THREE.Vector3(58, 72, -112));
-gfx.captureEnv([-1.2, 2.6, 4.6]);
-function apply(P) { // review cameras and looks, also callable from the screenshot tool without a reload
-  const cam = CAMS[P.get('cam') || '1'] ?? CAMS['1']; gfx.camera.position.set(...cam.p); gfx.camera.lookAt(...cam.t); gfx.camera.fov = cam.fov ?? 68; gfx.camera.updateProjectionMatrix();
-  const f = +(P.get('flash') || 0); U.uSunC.value.setRGB(2.9 * f, 4.1 * f, 6.4 * f); U.uAmbU.value.setRGB(...LIGHT.ambientUp); U.uAmbU.value.r += .06 * f; U.uAmbU.value.g += .092 * f; U.uAmbU.value.b += .15 * f; S.uFlash.value.set(-0.4, 0.35, -1, 1.2 * f);
-  const l = gfx.lamps.flash; l.power = P.get('light') === '1' ? 60 : 0; l.pos.copy(gfx.camera.position).add(new THREE.Vector3(0.15, -0.2, 0)); gfx.camera.getWorldDirection(l.dir); gfx.lamps.basis(l);
+const P = new URLSearchParams(location.search), load = document.getElementById('load'), t0 = performance.now(), shot = P.has('shot');
+const tick = () => new Promise((r) => setTimeout(r, 20));
+
+function gpuName() { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); if (!g) return null; const e = g.getExtension('WEBGL_debug_renderer_info'); const n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; g.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return null; } }
+const short = (n) => n.replace(/^ANGLE \(([^,]*), /, '').replace(/ Direct3D.*$| \(0x.*$|, D3D.*$|\)$/g, '').trim();
+function saved() { try { return JSON.parse(localStorage.getItem('nightshift') || '{}'); } catch { return {}; } }
+
+async function boot() {
+  const name = gpuName(); if (!name) { load.textContent = 'This game needs WebGL 2. Turn on hardware acceleration in the browser settings and reload.'; return; }
+  const soft = /swiftshader|llvmpipe|software|basic render/i.test(name), igpu = /intel|radeon\(tm\) graphics|radeon graphics|uhd|iris/i.test(name) && !/arc/i.test(name), strong = /rtx|radeon rx|geforce gtx 1[06]|apple m/i.test(name);
+  const q = P.get('q') || saved().q || (soft || igpu ? 'low' : strong ? 'high' : 'medium');
+  load.textContent = 'Building the unit'; await tick();
+  const gfx = new Gfx(document.getElementById('c'), GFX.quality[q] ? q : 'medium'); const st = saved(); if (P.has('res')) gfx.capH = +P.get('res'); else if (st.res && !shot) gfx.capH = st.res; if (gfx.capH) gfx.resize(); await tick();
+  makeSky(gfx.scene, gfx.q); const rain = makeRain(gfx.fx, gfx), steam = new Steam(gfx.fx, gfx, 480); await tick();
+  const world = new World(gfx, steam); U.uAmbU.value.setRGB(...LIGHT.ambientUp); U.uAmbD.value.setRGB(...LIGHT.ambientDown); U.uFogC.value.setRGB(...LIGHT.fogColor); U.uFog.value.set(LIGHT.fogDensity, LIGHT.fogScatter, 0, 0); gfx.scene.updateMatrixWorld(true);
+  const game = new Game(gfx, world, steam, rain, P); gfx.scene.updateMatrixWorld(true); await tick();
+  gfx.lamps.renderStatic(gfx.renderer, gfx.scene); gfx.renderRainMap(); gfx.renderSunShadow(new THREE.Vector3(0.5, 0.8, 0.35)); gfx.renderFlareShadow(new THREE.Vector3(FLARE.base[0] + 6, FLARE.tip + 14, FLARE.base[2] + 2)); gfx.captureEnv(game.env);
+  addEventListener('resize', () => gfx.resize());
+  const gpu = { warn: soft || igpu, text: soft ? `Running on a software renderer (${short(name)}). Turn on hardware acceleration in the browser, or expect a slideshow.` : igpu ? `Running on ${short(name)}. If this laptop has an NVIDIA or AMD chip: Windows Settings, System, Display, Graphics, add your browser, choose High performance, then restart the browser.` : `Graphics: ${short(name)}` };
+  const openMenu = (paused) => { game.state = paused ? 'pause' : 'menu'; menu(game.hud.root, { paused, set: game.set, gpu, go: () => game.begin(), fresh: () => { document.getElementById('menu')?.remove(); game.newShift(); game.begin(); }, change: (k, v) => game.change(k, v) }); }; game.onPause = () => openMenu(true);
+
+  // fixed camera for reviews: ?cam=1..13, with &flash=0..1 &light=1 &T= &state= &fl=<flame length> &dawn=
+  const fixed = (Q) => { const c = CAMS[Q.get('cam') || '1'] ?? CAMS[1]; game._look(new THREE.Vector3(...c.p), new THREE.Vector3(...c.t), +(Q.get('fov') || c.fov || 68)); game.storm.calm = 0; game.storm.dawn = +(Q.get('dawn') || 0); game.storm._dawnSh = false; U.uRain.value = Q.has('rain') ? +Q.get('rain') : 1; const f = +(Q.get('flash') || 0); game.storm.fl = f ? { dir: new THREE.Vector3(-0.4, 0.35, -1), bolt: false } : null; game.storm.apply(f); gfx.lamps.flash.power = 0; if (Q.get('light') === '1') { game.state = 'play'; game.torch = true; game.td = null; game._torch(); game.torch = false; } };
+  window.NS = { gfx, world, game, U, S, THREE, CAMS, shot(qs) { const Q = new URLSearchParams(qs); game.state = 'review'; fixed(Q); U.uTime.value = 7.3; if (Q.has('T')) game.shift.jump({ T: +Q.get('T') }); game.flare.L = 0; for (let i = 0; i < 120; i++) game.flare.update(0.05, +(Q.get('fl') || 1.4)); if (Q.has('boom')) { game.ball.age = 0; game.gone = 1; } else { game.ball.age = -1; game.gone = 0; } for (let i = 0; i < 20; i++) game._machines(0.1); if (Q.has('boom')) { const b = +Q.get('boom'), e = game.end; for (let i = 0; i < 30; i++) game._weather(b / 30); game.end = e; } game.gfx.grade.exposure = 1 - 0.20 * Math.min(1, game.flare.k) - 0.22 * game.storm.dawn; game.gfx.grade.warm = Math.min(1, game.flare.k * 0.5 + game.storm.dawn * 0.6); if (Q.has('env')) gfx.captureEnv(game.env); fixed(Q); game.hud.root.style.display = Q.has('ui') ? '' : 'none'; return NS.draw(); }, draw() { world.cull(gfx.camera.position, 34); gfx.render(); const px = new Uint8Array(4), gl = gfx.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [gfx.mainCalls, gfx.mainTris]; } };
+  load.style.opacity = 0; setTimeout(() => load.remove(), 900);
+  if (shot) { NS.shot(P.toString()); console.log('first frame ms', Math.round(performance.now() - t0), gfx.gpu, 'calls', gfx.mainCalls, 'tris', gfx.mainTris, gfx.W, gfx.H); document.title = 'READY'; if (!P.has('run')) return; }
+  if (P.has('cam')) { game.state = 'cam'; fixed(P); } else if (P.has('autostart') || P.has('state')) { game.begin(); game.jump(); } else openMenu(false);
+
+  // main loop with a frame cap and adaptive resolution
+  let last = performance.now(), acc = 0, avg = 16, n = 0, hold = 3, fT = 0, fN = 0, fMax = 0; const skip = +(P.get('skip') || 1), cap = 1000 / (+(P.get('maxfps') || 144)) - 1.2;
+  const loop = (now) => { requestAnimationFrame(loop); if (now - last < cap) return; const ms = now - last; last = now; const dt = Math.min(0.1, ms / 1000); if (game.state === 'pause') return; if (game.state === 'report') { if ((acc += ms) < 250) return; acc = 0; }
+    U.uTime.value += dt; if (game.state === 'cam') { game.storm.enabled = !P.has('flash'); game.storm.update(dt); game.flare.update(dt, 1.4); game._machines(dt); } else game.update(dt);
+    n++; if (skip > 1 && n % skip) return; world.cull(gfx.camera.position, 34); gfx.render(); avg += (ms - avg) * 0.06; hold -= dt; fT += ms; fN++; fMax = Math.max(fMax, ms); if (fT > 500) { game.hud.fps.textContent = game.set.fps || P.has('fps') ? `${Math.round(1000 * fN / fT)} fps, worst ${fMax.toFixed(0)} ms\n${gfx.W}x${gfx.H}` : ''; NS.fps = 1000 * fN / fT; fT = fN = fMax = 0; }
+    if (hold <= 0 && !P.has('fixedres') && game.state !== 'report') { const T = 1000 / GFX.targetFps; if (avg > T * 1.12 && gfx.scale > GFX.minScale) { gfx.scale = Math.max(GFX.minScale, gfx.scale - 0.1); gfx.resize(); hold = 1.6; avg = T; } else if (avg < T * 0.72 && gfx.scale < 1) { gfx.scale = Math.min(1, gfx.scale + 0.1); gfx.resize(); hold = 4; avg = T; } } };
+  requestAnimationFrame(loop);
 }
-apply(P);
-window.NS = { gfx, world, U, S, THREE, shot(q) { apply(new URLSearchParams(q)); U.uTime.value = 7.3; world.cull(gfx.camera.position, 34); gfx.render(); const px = new Uint8Array(4), gl = gfx.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [gfx.mainCalls, gfx.mainTris]; } };
-addEventListener('resize', () => gfx.resize());
-let frames = 0; const shot = P.has('shot');
-function loop(t) { U.uTime.value = shot ? 7.3 + frames * 0.016 : t / 1000; world.cull(gfx.camera.position, 34); gfx.render(); frames++; if (frames === 1) console.log('first frame ms', Math.round(performance.now() - t0), gfx.gpu, 'calls', gfx.mainCalls, 'tris', gfx.mainTris, gfx.W, gfx.H); if (shot && frames >= 1) { document.title = 'READY'; return; } requestAnimationFrame(loop); }
-requestAnimationFrame(loop);
+boot().catch((e) => { console.error(e); load.textContent = `Could not start: ${e.message}`; });

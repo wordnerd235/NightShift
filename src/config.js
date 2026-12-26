@@ -38,7 +38,20 @@ export const LIGHT = {
 export const TAGS = { reactor: 'R-201', valve: 'TV-201', bypass: 'HV-206', pumpA: 'P-205A', pumpB: 'P-205B' };
 
 // flare tip position in world metres, used by the light, the flame and the sky
-export const FLARE = { base: [58, 0, -112], tip: 58 };
+export const FLARE = {
+  base: [58, 0, -112], tip: 58,
+  // An ESD trip also opens the unit blowdown valves, so the flare sees far more than the reactor alone.
+  blowdown: 26,        // kg/s from the rest of Unit 200 at the start of a trip
+  blowdownTau: 420,    // process s
+  lhv: 40000,          // kJ/kg
+  headerDelay: 2.6,    // real s for gas to run down the flare header to the tip
+  pilot: 0.05,         // kg/s, always burning
+  wind: [0.52, 0.20],  // flame lean per metre of height
+  light: [8.6, 3.9, 1.32], // light on the unit at the reference flame length
+  refLength: 36,       // m
+};
+// visible flame length from heat release, the usual API-style power law (m from kJ/s)
+export const flameLength = (kgs) => kgs <= 0 ? 0 : 0.3048 * 0.00326 * Math.pow(kgs * FLARE.lhv * 3412.14, 0.478);
 
 // ================================================================ PROCESS (fictional chemistry, realistic magnitudes)
 // Units: seconds of PROCESS time, kg, kJ, kW, deg C, bar. Gauge pressures are named barg.
@@ -86,7 +99,7 @@ export const SAFETY = {
   tshh: 110,               // TSHH-202, SIS high-high temperature. In approved override tonight
   tshhBypassed: true,
   pHigh: 4.5,              // PAH-203
-  pshh: 8.0,               // PSHH-203, SIS high-high pressure, barg. In service
+  pshh: 8.3,               // PSHH-203, SIS high-high pressure, barg. In service
   sisVoteDelay: 4,         // s, 2oo3 voting and scan
   psvSet: 10.0, psvFull: 11.0, // barg. MAWP is 10.0
   ruptureBarg: 21.0,       // manway gasket fails
@@ -110,7 +123,7 @@ export const CW = {
 export const CAUSES = {
   valve:       { title: 'TV-201 seized', preT: 84.5, stuckAt: 0.05 },
   pump:        { title: 'P-205A tripped', preT: 84.0 },
-  transmitter: { title: 'TT-201 reading falsely low', preT: 87.0, wStart: 0.10, wEnd: 0.50, wTime: 3000 }, // w: share of the signal shunted to head temperature by water
+  transmitter: { title: 'TT-201 reading falsely low', preT: 87.0, wStart: 0.03, wEnd: 0.50, wTime: 2600 }, // w: share of the signal shunted to head temperature by water
 };
 
 // ---------------------------------------------------------------- when a run counts as settled
@@ -122,8 +135,8 @@ export const OUTCOME = {
 };
 
 // ================================================================ WEATHER
-LIGHT.dawnSun = [2.3, 1.15, 0.52];          // low sun under the cloud deck, linear RGB
-LIGHT.dawnAmbient = [0.34, 0.38, 0.47];
+LIGHT.dawnSun = [1.75, 0.98, 0.52];          // low sun under the cloud deck, linear RGB
+LIGHT.dawnAmbient = [0.24, 0.31, 0.43];
 export const STORM = {
   interval: [9, 26],       // seconds between strikes
   soundSpeed: 343,         // m/s: thunder arrives this late

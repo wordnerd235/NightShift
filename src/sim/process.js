@@ -1,5 +1,5 @@
 // Reactor R-201, jacket cooling, BPCS loop, SIS and relief. Pure JavaScript: used by the game and by the tests.
-import { PROC as C, SAFETY as Z, CW, CAUSES, OUTCOME } from '../config.js';
+import { PROC as C, SAFETY as Z, CW, CAUSES, OUTCOME, FLARE } from '../config.js';
 
 const R = 8.314, K0 = 273.15, T82 = 82 + K0;
 const arr = (E, T, Tr) => Math.exp((E / R) * (1 / Tr - 1 / (T + K0)));
@@ -25,7 +25,7 @@ export class Plant {
     if (cause === 'transmitter') { this.w = c.wStart; this.valve = 0.22; this.tvOut = 22; this.integral = 26; }
     // protection
     this.esd = false; this.esdBy = null; this.xv210 = 1; this.xv250 = 0; this.vote = { p: 0, t: 0 }; this.psv = 0; this.psvLifted = false; this.ruptured = false;
-    this.flow = 0; this.Qgen = 0; this.Qrem = 0; this.Qvent = 0; this.flare = 0; this.dTdt = 0; this.peakT = this.T; this.P = 0; this.events = []; this._derived();
+    this.flow = 0; this.Qgen = 0; this.Qrem = 0; this.Qvent = 0; this.flare = 0; this.blow = 0; this.dTdt = 0; this.peakT = this.T; this.P = 0; this.events = []; this._derived();
   }
   log(id, extra) { this.events.push({ t: this.t, id, ...extra }); }
   clone() { const p = Object.create(Plant.prototype); Object.assign(p, this); p.pumpA = { ...this.pumpA }; p.pumpB = { ...this.pumpB }; p.vote = { ...this.vote }; p.events = []; return p; }
@@ -64,7 +64,7 @@ export class Plant {
     if (this.Pg > Z.psvSet && !this.psvLifted) { this.psvLifted = true; this.log('psv-lift'); }
     this.psv = this.psvLifted ? clamp((this.Pg - Z.psvSet * 0.9) / (Z.psvFull - Z.psvSet * 0.9), 0, 1) : 0;
     const tp = C.twoPhase, swell = clamp((q2 - tp.startKW) / (tp.fullKW - tp.startKW), 0, 1), cap = 1 - swell * (1 - tp.factor);
-    const drive = this.P > C.backPressure ? this.P * Math.sqrt(1 - Math.min(1, C.backPressure / this.P) ** 2) : 0; const W = (C.ventK * this.xv250 + C.psvK * this.psv) * drive * cap; const pv0 = vapourPressure(this.T), y = clamp(pv0 / this.P, 0, 1); this.Qvent = W * y * C.hvap; this.flare = W;
+    const drive = this.P > C.backPressure ? this.P * Math.sqrt(1 - Math.min(1, C.backPressure / this.P) ** 2) : 0; const W = (C.ventK * this.xv250 + C.psvK * this.psv) * drive * cap; const pv0 = vapourPressure(this.T), y = clamp(pv0 / this.P, 0, 1); this.Qvent = W * y * C.hvap; if (this.esd) this.blow = this.blow === 0 ? FLARE.blowdown : this.blow * Math.exp(-dt / FLARE.blowdownTau); this.flare = W + this.blow * this.xv250;
     if (W > 0) { const strip = Math.exp(-W * dt / 38); this.pad *= strip; this.gas *= strip; }
     if (this.P < C.backPressure) this.pad += (C.backPressure - this.P) * 0.5; // nitrogen make-up holds a slight positive pressure
     // energy balance
@@ -86,11 +86,11 @@ export class Plant {
   boardManual(out) { this.manual = out; this.log('tic-manual', { out }); }
   stopFeed() { if (this.feedOn) { this.feedOn = false; this.log('feed-stop'); } }
 
-  // ---- point of no return, found by running a copy forward with the action applied now
-  forecast(action) {
+  // ---- point of no return, found by running a copy forward with the action applied now. h = PROC.dt reproduces the live run exactly
+  forecast(action, h = 2) {
     const p = this.clone(); p.tshhBypassed = true;
     if (action === 'cooling') { p.stuck = false; p.manual = 100; p.bypass = 1; p.pumpA = { run: true }; p.feedOn = p.feedOn && this.T < Z.tFeedStop; } else if (action === 'esd') p.trip('forecast');
-    const lim = Z.pshh * 0.995; for (let i = 0; i < OUTCOME.forecast; i += 2) { p.step(2); if (p.ruptured) return false; if (action !== 'esd' && (p.esd || p.Pg > lim)) return false; if (action === 'esd' && p.psvLifted) return false; if (p.dTdt < -0.0005 && p.T < this.T - 4) return true; }
+    const lim = Z.pshh * 0.995; for (let i = 0; i < OUTCOME.forecast; i += h) { p.step(h); if (p.ruptured) return false; if (action !== 'esd' && (p.esd || p.Pg > lim)) return false; if (action === 'esd' && p.psvLifted) return false; if (p.dTdt < -0.0005 && p.T < this.T - 4) return true; }
     return p.T < Z.tshh;
   }
   // cooling is really there: flow above half of design

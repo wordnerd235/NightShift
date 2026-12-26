@@ -88,8 +88,8 @@ void main(){ float d=textureLod(tDepth,vUv,0.).r; float z=linZ(d); vec3 vp=vpos(
   for(int j=0;j<VST;j++){ float xi=(float(j)+jit)/float(VST); float t=clamp(b+D*tan(mix(A,B,xi)),t0,t1); vec3 p=uCam+rd*t; vec3 v=p-uLP[i].xyz; float dl=length(v); float cn=cone(i,-v/dl); if(cn<=0.) continue; float w=1.-dl/uLP[i].w; float dn=.35+1.3*textureLod(t3,p*vec3(.085,.12,.085)+uTime*vec3(.012,-.004,.008),0.).r; acc+=cn*lampShadow1(i,v)*w*w*dn*exp(-uFog.x*(t+dl)); }
   L+=uLC[i].rgb*acc*(B-A)/D/float(VST)*(i==0?.28:1.); }
  L*=uFog.y*.0796;
- if(uFlC.r>.001){ float acc=0.; for(int j=0;j<10;j++){ float xi=(float(j)+jit)/10.; float t=xi*xi*min(tmax,70.); vec3 p=uCam+rd*t; acc+=flSh(p,jit,2.)*exp(-uFog.x*t)*2.*xi*min(tmax,70.)*.1; } float mu=dot(rd,normalize(uFlP-uCam)); L+=uFlC*acc*uFog.y*(.018+.05*pow(max(mu,0.),6.)); }
- if(uSunC.r+uSunC.b>.001) L+=uSunC*(1.-exp(-tmax*.02))*uFog.y*.35;
+ if(uFlC.r>.001){ float acc=0.; for(int j=0;j<10;j++){ float xi=(float(j)+jit)/10.; float t=xi*xi*min(tmax,70.); vec3 p=uCam+rd*t; acc+=flSh(p,jit,2.)*exp(-uFog.x*t)*2.*xi*min(tmax,70.)*.1; } float mu=dot(rd,normalize(uFlP-uCam)); L+=uFlC*acc*uFog.y*(.0016+.0125*pow(max(mu,0.),9.)); }
+ if(uSunC.r+uSunC.b>.001) L+=uSunC*(1.-exp(-tmax*.02))*uFog.y*mix(.35,.9*pow(max(dot(rd,uSunD),0.),4.)+.05,step(uSunC.b,uSunC.r));
 #endif
  o=vec4(min(L,vec3(60.)),ao); }`, { AOS: this.q.ao, VST: vol, SHQ: 1 });
     this.mBlur = fs({ ...P }, `${DEPTH} uniform sampler2D tHalf; uniform vec2 uDirB; void main(){ float z=linZ(textureLod(tDepth,vUv,0.).r); vec4 s=textureLod(tHalf,vUv,0.)*1.; float w=1.; for(int i=-3;i<=3;i++){ if(i==0) continue; vec2 u=vUv+uDirB*float(i); float zz=linZ(textureLod(tDepth,u,0.).r); float k=exp(-float(i*i)*.13)*max(0.,1.-abs(zz-z)/(.06*z+.12)); s+=textureLod(tHalf,u,0.)*k; w+=k; } o=s/w; }`);
