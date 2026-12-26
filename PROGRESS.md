@@ -2,14 +2,42 @@
 
 ## Done
 - [x] 1. Design and progress documents
+- [x] 2. Area around the reactor at final visual quality
+- [x] 3. Process model, 24 tests, complete playable run
+- [x] 4. Flare ending
+- [x] 5. Rest of unit, three causes, three endings, sound, incident report
+- [x] 6. Polish: review passes, benchmark mode, static build in `docs/`
 
-## Next
-- [ ] 2. 15 m area around the reactor at final visual quality
-- [ ] 3. Process model, tests, one complete playable run
-- [ ] 4. Flare ending
-- [ ] 5. Rest of unit, other causes and endings, sound, incident report
-- [ ] 6. Polish and performance
+## Checked, and how
+| What | How | Result |
+|---|---|---|
+| Every cause and every ending | `npm test`, headless model | 24 pass |
+| Full shifts with real key and mouse input | `tools/play.mjs`: valve, pump, transmitter, shutdown from grade, shutdown from the deck, loss | See the table below |
+| Static build under a sub-path, menu, HUD, pause and resume | `tools/ui.mjs` against `docs/` | Pass |
+| Report prints on one A4 page | PDF from each ending | 1 page each |
+| Sound present and not clipping | `tools/audio.mjs`, rendered offline | 15 situations, none silent, peak 0.96 or less |
+| Look | Fixed cameras, four passes at milestone 4 and four at milestone 6 | Software rendering only |
+
+### Playthroughs
+| Plan | Ending |
+|---|---|
+| valve, pump, transmitter | Cooling restored |
+| esd (HS-200B at grade), deck (HS-200C on the reactor deck) | Shutdown |
+| loss (run to the muster gate) | Loss of containment |
+
+## Not checked
+- **No GPU was available.** Every screenshot came from software rendering. The picture should match, but
+  **no frame rate has been measured on real hardware**, and driver-specific faults cannot be ruled out.
+  Run `?bench=1` on the target laptop first.
+- **Nobody has listened to the sound.** Levels were measured, character was not judged.
+- Firefox and Safari were not tried.
 
 ## Known limits
-- The development session has **no GPU** (Chromium falls back to SwiftShader). Screenshots are correct
-  in content, but no frame rate measured there says anything about the target laptop.
+- A player who already knows the unit can finish in three to seven minutes. An untouched run takes about ten to eleven.
+- The control room speaks in captions with a synthesised radio murmur, not real words.
+- Flame edges use a dither pattern that changes every frame. It shows as dots in a still image.
+- The process model is lumped and tuned for a playable, credible story. It is not for design use.
+
+## Next, if work continues
+1. Read the benchmark from the RTX 4060 and tune the High preset (fog steps, lamps, flare steps).
+2. Listen on speakers and headphones, then rebalance.

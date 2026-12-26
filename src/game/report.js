@@ -15,7 +15,7 @@ const HEAD = { restored: ['Near miss', 'Cooling restored. No release.'], shutdow
 export function lesson(s) {
   const p = s.p, by = p.esdBy; const L = [];
   if (s.outcome === 'restored') L.push(`Cooling was back at ${clock(s.fixedAt ?? p.t)}, with a peak of ${p.peakT.toFixed(0)} \u00b0C. Water stops being enough at roughly 115 to 120 \u00b0C, depending on the unreacted feed.`);
-  if (s.outcome === 'shutdown') L.push(by && by !== 'PSHH-203' && by !== 'TSHH-202' ? `The field operator tripped the unit from ${by}. Boiling solvent carried the heat out to the flare, so the shutdown worked even without cooling water.` : `${by} tripped the unit in time.`);
+  if (s.outcome === 'shutdown') L.push(by && by !== 'PSHH-203' && by !== 'TSHH-202' ? `The field operator tripped the unit from ${by}. Boiling solvent carried the heat out to the flare, so the shutdown worked even without cooling water.` : `${by} tripped the unit in time.`, ...(p.peakT < 95 ? ['There was still time to restore cooling when the unit was tripped. An early shutdown costs a batch, and nobody should be criticised for it.'] : []));
   if (s.outcome === 'loss') L.push(by === 'PSHH-203' ? 'PSHH-203 worked as designed and tripped the unit, but pressure lags temperature. By then heat generation was already above what the vent could remove. This is the case TSHH-202 exists for.' : `The unit was tripped from ${by}, but after the shutdown point of no return.`, 'PSV-204 is sized for vapour. In a fast runaway the contents swell and the valve passes two-phase flow, with much less relief capacity.');
   return L;
 }

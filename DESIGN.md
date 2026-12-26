@@ -93,7 +93,13 @@ a seized stem.
 - Process time runs 6x faster than the player's clock, so vessel size, duty and UA are realistic
   values and a run still takes about ten minutes. All clocks in the game show plant time.
 
-Endings are outcomes of the state, never of a timer.
+An ESD also opens the blowdown valves of the rest of Unit 200, because one batch reactor would not make a
+flare that lights a storm. Flame length follows heat release to the power 0.478, the correlation used in flare design
+practice, so the light grows and fades with the real flow. The flare arrives a few seconds after the button:
+the gas has to run down the header.
+
+Ending 1 needs falling temperature, restored flow and a last look at TG-201 (or a wait), so the player confirms
+it in the field. Endings are outcomes of the state, never of a timer.
 
 ## 4. Rendering
 
@@ -114,6 +120,9 @@ Forward HDR renderer on `THREE.WebGLRenderer`, with one hand-written PBR "uber" 
 **Palette rule:** sodium (about 2000 K) is the key, storm sky is a very dark blue-green fill, lightning
 is the only truly cold bright source, flare is the only source that lights everything. Greenish
 fluorescent is allowed in the shelter only.
+
+Lamp shadows skip anything within 0.55 m of the bulb. A real lamp is not a point, so near objects cast no hard
+shadow. A depth-only pass runs first, so the heavy surface shader runs about once per pixel.
 
 ## 5. Interface
 

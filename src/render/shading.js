@@ -115,7 +115,7 @@ void main(){
   float skyv=rainExposure(vP+vec3(0.,.3,0.)+Ng*.2,.034);
   // rust: per-object wear pushes the threshold, run-off lines and splash zone help it
 #ifdef GROUND
-  if(ly==2) wear=0.;
+  if(ly==2||ly==7) wear=0.;
 #endif
   if(lp.y>.5){ float w=wear*.72+.10*smoothstep(.45,.0,vP.y)*wear; float s=field+side*(stk.a-.5)*.42*wear+(nz2.g-.5)*.30; float r=smoothstep(1.-w-.015,1.-w+.055,s); float halo=smoothstep(1.-w-.16,1.-w,s)*(1.-r);
     alb=mix(alb,alb*vec3(.62,.40,.25),halo*.75*min(1.,wear*2.));
@@ -128,7 +128,7 @@ void main(){
   // wetness
   float wet=uWet*expo; float seep=0.; vec3 Nw=vec3(0.); float pud=0.;
 #ifdef GROUND
-  if(ly==2){ if(field+(nz2.g-.5)*.5>.66) discard; rough=.6; }
+  if(ly==2||ly==7){ if(field+(nz2.g-.5)*.5>.66) discard; rough=.6; }
   float lowN=textureLod(tN,vP.xz*.034+.17,0.).r*.62+textureLod(tN,vP.xz*.115+.61,0.).r*.38;
   seep=uWet*(.35+.4*smoothstep(.45,.6,lowN)); wet=max(wet,seep);
   pud=smoothstep(.505,.575,lowN+.055*(.5-field)*2.-.16*smoothstep(42.,95.,length(vP.xz-vec2(4.,8.))))*wet*smoothstep(.15,.7,wet);

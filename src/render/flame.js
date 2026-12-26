@@ -62,7 +62,7 @@ export class Fireball {
  void main(){ vec3 ro=cameraPosition,rd=normalize(vW-cameraPosition); float a,b; if(!box(ro,rd,a,b)) discard; b=min(b,limit(rd)); if(b<=a) discard; float dt=(b-a)/float(STEPS); float t=a+dt*ign(gl_FragCoord.xy); vec3 L=vec3(0.); float T=1.; float cool=exp(-uA*.50);
   for(int i=0;i<STEPS;i++){ vec3 p=ro+rd*t; vec3 q=(p-uC)/uR; // ball that rolls into a ring, with a stem below it
    float ph=length(q.xz); float ring=length(vec2(ph-.42*min(uA*.35,1.),q.y*1.12)); float stem=ph+.12-.10*smoothstep(-2.6,-.3,q.y); float d0=ring-.62; if(q.y<0.) d0=min(d0,max(stem-.16,q.y)); 
-   vec3 w=q*.62; w.y-=uA*.10; float n=n3(w+.2)*.50+n3(w*2.3+vec3(.1,-uA*.09,.4))*.29+n3(w*5.6+vec3(.6,-uA*.15,.2))*.21; float d=-d0+(n-.5)*1.55; 
+   vec3 w=q*.62; w.y-=uA*.10; float n=n3(w+vec3(.63,.44,.81))*.42+n3(w*2.7+vec3(.35,-uA*.09+.2,.7))*.35+n3(w*6.4+vec3(.6,-uA*.15,.2))*.23; float d=-d0+(n-.5)*1.55; 
    if(d>0.){ float s=smoothstep(0.,.30,d); float heat=clamp(cool*1.35-.55*smoothstep(.0,.5,n-.42)-(1.-cool)*.35+.30*d,0.,1.); vec3 e=mix(vec3(1.,.13,.010),vec3(1.,.42,.10),smoothstep(.12,.5,heat)); e=mix(e,vec3(1.,.76,.40),smoothstep(.5,1.,heat)); e*=heat*heat*16.; e+=vec3(.022,.018,.016)*(.35+.65*smoothstep(-.6,.8,-q.y+n))+vec3(1.,.33,.08)*.10*cool*smoothstep(.5,-.9,q.y); float ab=1.-exp(-s*dt/uR*9.*mix(1.,.5,clamp(uA*.06,0.,1.))); L+=T*e*ab; T*=1.-ab; } if(T<.02) break; t+=dt; }
   float fade=smoothstep(26.,12.,uA); float fg=exp(-uFog.x*a*.8); o=vec4(L*fg*fade,(1.-T)*fade); }`, { STEPS: gfx.q.flareSteps }); for (const m of this.ms) m.visible = false;
   }
