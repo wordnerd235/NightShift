@@ -41,7 +41,7 @@ choose the branch and the `/docs` folder. After changing the code, run `npm run 
 
 ## Check the frame rate
 
-Open the game with `?bench=1`. It measures nine fixed views and prints a table you can copy.
+Press **Test this computer** in the menu (or open `?bench=1`). It measures nine fixed views and prints a table you can copy.
 **The game was built on a machine without a graphics card, so no frame rate has been measured on real
 hardware yet.** If it runs slowly, resolution drops by itself down to 60 %. After that, choose Medium or Low.
 

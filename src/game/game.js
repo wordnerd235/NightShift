@@ -26,7 +26,7 @@ export class Game {
     for (const l of gfx.lamps.list) l.base = l.level; this.newShift(); this.inter = new Interact(world, this); this._keys();
   }
   loadSettings() { let s = {}; try { s = JSON.parse(localStorage.getItem('nightshift') || '{}'); } catch { /* private mode */ } return { q: this.gfx.qName, res: 0, vol: 0.8, sens: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, fps: false, ...s, q: this.gfx.qName }; }
-  change(k, v) { this.set[k] = v; try { localStorage.setItem('nightshift', JSON.stringify(this.set)); } catch { /* private mode */ } if (k === 'q') { const u = new URL(location.href); u.searchParams.set('q', v); location.href = u; return; } if (k === 'res') { this.gfx.capH = v || null; this.gfx.scale = 1; this.gfx.resize(); } if (k === 'vol') this.sound.setVolume(v); if (k === 'sens') this.player.sens = v; if (k === 'reduced') this.storm.reduced = v; }
+  change(k, v) { this.set[k] = v; try { localStorage.setItem('nightshift', JSON.stringify(this.set)); } catch { /* private mode */ } if (k === 'q') { if (self !== top) { location.reload(); return; } const u = new URL(location.href); u.searchParams.set('q', v); location.href = u; return; } if (k === 'res') { this.gfx.capH = v || null; this.gfx.scale = 1; this.gfx.resize(); } if (k === 'vol') this.sound.setVolume(v); if (k === 'sens') this.player.sens = v; if (k === 'reduced') this.storm.reduced = v; }
 
   newShift(cause) {
     const P = this.P, seed = P.get('seed'); let c = cause ?? P.get('cause'); if (!CAUSES[c]) { let r = Math.random(); if (seed !== null) { r = Math.abs(Math.sin(+seed * 12.9898) * 43758.5453) % 1; } c = pickCause(r); if (seed === null && c === this.lastCause && Math.random() < 0.6) c = pickCause(); } this.lastCause = c;

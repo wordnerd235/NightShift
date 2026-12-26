@@ -28,7 +28,7 @@
 ## Not checked
 - **No GPU was available.** Every screenshot came from software rendering. The picture should match, but
   **no frame rate has been measured on real hardware**, and driver-specific faults cannot be ruled out.
-  Run `?bench=1` on the target laptop first.
+  Press **Test this computer** in the menu on the target laptop first.
 - **Nobody has listened to the sound.** Levels were measured, character was not judged.
 - Firefox and Safari were not tried.
 
