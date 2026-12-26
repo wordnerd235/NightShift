@@ -60,13 +60,14 @@ export class Shift {
     if (this.blindBoard && p.Pg > 3.1) this.say('odd', `Something\u2019s odd. Pressure is ${n1(p.Pg)} bar and climbing, and TI-201 says ${n0(tb)}. Solvent at ${n0(tb)} doesn\u2019t make that pressure. What does your local thermometer say?`, 0.5);
     if (p.Pg >= Z.pHigh) this.say('pah', `High pressure alarm on R-201, ${n1(p.Pg)} bar.${this.blindBoard ? ' And I still read ' + n0(tb) + ' degrees. One of those is lying.' : ''}`, 0.5);
     if (!this.blindBoard && p.T >= Z.tshh && !p.coolingProven) this.say('110', 'One-ten. That\u2019s your trip point. If you don\u2019t have water moving right now, push the button.', 0.5);
-    if (this.said.has('fixed') && p.dTdt < 0 && this.fall > 25) this.say('turn', 'It\u2019s turning over. Temperature is coming down. Stay with it.', 0.5);
+    if (this.said.has('fixed') && p.dTdt < 0 && this.fall > 25) this.say('turn', 'It\u2019s turning over, flow is good. Give me one more TG-201 so I can log it falling.', 0.5);
   }
   _judge() {
     const p = this.p; if (this.outcome) return;
     if (p.ruptured) { this.outcome = 'loss'; return; }
     if (p.esd) { if (p.T < OUTCOME.shutdownTemp && p.Pg < OUTCOME.shutdownBarg) { this.outcome = 'shutdown'; this.note('process', `Unit depressured and cooling: ${n0(p.T)} \u00b0C, ${n1(p.Pg)} barg.`); } return; }
-    if (this.acted && this.fall >= OUTCOME.settleHold && p.T < Math.max(p.peakT, 0) - OUTCOME.settleDrop && p.forecast('none')) { this.outcome = 'restored'; this.note('process', `Reactor under control: ${n0(p.T)} \u00b0C and falling, cooling flow ${n0(p.flow)} m\u00b3/h.`); }
+    if (this.acted && this.fall >= OUTCOME.settleHold && p.T < p.peakT - OUTCOME.settleDrop) { // the operator confirms with one last local reading, or the board does it alone after a while
+      this.settledAt ??= this.real; const last = this.read['TG-201']; if (!(last && last.t > this.fixedAt && last.v <= p.peakT - 1) && this.real - this.settledAt < OUTCOME.confirmWait) return; if (!p.forecast('none')) return; this.outcome = 'restored'; this.note('process', `Reactor under control: ${n0(p.T)} \u00b0C and falling, cooling flow ${n0(p.flow)} m\u00b3/h.`); }
   }
 
   // ------------------------------------------------------------ player actions

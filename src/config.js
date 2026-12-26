@@ -31,7 +31,7 @@ export const LIGHT = {
   ambientDown: [0.012, 0.013, 0.013], // light bounced off wet ground
   fogColor: [0.0062, 0.0080, 0.0098],
   fogDensity: 0.0050,              // extinction per metre
-  fogScatter: 0.062,               // brightness of light shafts
+  fogScatter: 0.052,               // brightness of light shafts
 };
 
 // ---------------------------------------------------------------- tags used on signs, radio and report
@@ -130,6 +130,7 @@ export const CAUSES = {
 export const OUTCOME = {
   settleDrop: 1.5,         // C below the peak, with cooling proven, before ending 1
   settleHold: 60,          // s of falling temperature
+  confirmWait: 75,         // real s the board waits for a last local reading before closing the event itself
   shutdownTemp: 88, shutdownBarg: 2.2, // depressured and cooling: ending 2 complete
   forecast: 5400,          // s that the point-of-no-return forecast looks ahead
 };

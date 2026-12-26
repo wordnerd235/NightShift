@@ -111,6 +111,9 @@ void main(){
   float expo=rainExposure(vP+Ng*.06+vec3(0.,.04,0.),.0035);
   float skyv=rainExposure(vP+vec3(0.,.3,0.)+Ng*.2,.034);
   // rust: per-object wear pushes the threshold, run-off lines and splash zone help it
+#ifdef GROUND
+  if(ly==2) wear=0.;
+#endif
   if(lp.y>.5){ float w=wear*.72+.10*smoothstep(.45,.0,vP.y)*wear; float s=field+side*(stk.a-.5)*.42*wear+(nz2.g-.5)*.30; float r=smoothstep(1.-w-.015,1.-w+.055,s); float halo=smoothstep(1.-w-.16,1.-w,s)*(1.-r);
     alb=mix(alb,alb*vec3(.62,.40,.25),halo*.75*min(1.,wear*2.));
     if(r>.004){ vec2 ru=vUv/1.1; vec4 ra=textureGrad(tA,vec3(ru,4),gx*lp.x/1.1,gy*lp.x/1.1), rb=textureGrad(tB,vec3(ru,4),gx*lp.x/1.1,gy*lp.x/1.1); alb=mix(alb,dec(ra.rgb),r); rough=mix(rough,rb.b,r); metal=mix(metal,0.,r); tn.xy=mix(tn.xy,rb.xy*2.-1.,r); lp.z=mix(lp.z,.7,r); }

@@ -37,16 +37,16 @@ export class Flame {
   float s=1./uL; float v=uAge*(1.15+.25/(.15+uL*.03)); 
   vec3 a=vec3(q.x,q.y,q.z)*s; vec3 w1=vec3(n3(a*vec3(.55,.40,.55)+vec3(0.,-v*.17,.3)),n3(a*vec3(.55,.40,.55)+vec3(.37,-v*.17,.7)),n3(a*vec3(1.3,.8,1.3)+vec3(.1,-v*.30,.5)))-.5;
   vec2 d=q.xz-ax-w1.xy*uL*(.05+.62*hc); float r=length(d)*s;
-  float R=uWide+.235*pow(hc,.55)*(1.-smoothstep(.55,1.35,hc)*.45); 
+  float R=uWide+.275*pow(hc,.60)*(1.-smoothstep(.55,1.35,hc)*.45); 
   float n1=n3(a*vec3(1.9,1.05,1.9)+w1*.35+vec3(0.,-v*.40,0.)),n2=n3(a*vec3(5.2,2.7,5.2)+w1*.8+vec3(.2,-v*.86,.1)),n4=n3(a*vec3(12.,6.5,12.)+vec3(.5,-v*1.7,.4));
-  float n=n1*.52+n2*.31+n4*.17; float edge=1.-r/R; float gap=smoothstep(.40,1.30,h+w1.z*.45);
+  float n=n1*.52+n2*.31+n4*.17; float edge=1.-r/R; float gap=smoothstep(.52,1.42,h+w1.z*.45);
   smk=clamp((edge+.35)*.9+(n-.5)*3.2,0.,1.)*smoothstep(.70,1.25,h)*smoothstep(2.3,1.2,h);
-  float f=edge*1.05+(n-.5)*(1.5+2.9*hc)-gap*1.05+.12; core=clamp(edge*1.1-hc*.42+(n2-.5)*.7,0.,1.); return f; }
+  float f=edge*1.05+(n-.5)*(1.5+2.9*hc)-gap*1.05-1.8*smoothstep(1.02,1.30,h)+.12; core=clamp(edge*1.1-hc*.42+(n2-.5)*.7,0.,1.); return f; }
  void main(){ vec3 ro=cameraPosition,rd=normalize(vW-cameraPosition); float a,b; if(!box(ro,rd,a,b)) discard; b=min(b,limit(rd)); if(b<=a) discard;
   float dt=(b-a)/float(STEPS); float t=a+dt*ign(gl_FragCoord.xy+5.588*mod(uTime*60.,8.)); vec3 L=vec3(0.); float T=1.; float k=1./uL;
   for(int i=0;i<STEPS;i++){ vec3 p=ro+rd*t; float h,c,sm; float f=field(p,h,c,sm); 
-   if(f>0.){ float d=smoothstep(0.,.34,f); float tm=clamp(.18+.62*c+.42*d-.46*max(h-.25,0.),0.,1.); vec3 e=mix(vec3(1.,.155,.012),vec3(1.,.40,.085),smoothstep(.10,.52,tm)); e=mix(e,vec3(1.,.72,.33),smoothstep(.52,.95,tm)); e*=mix(1.1,13.,tm*tm)*d; float ab=1.-exp(-d*dt*k*15.); L+=T*e*ab*uGain; T*=1.-ab; }
-   if(sm>0.&&uSmoke>0.){ float den=sm*sm*uSmoke; float ab=1.-exp(-den*dt*k*2.6); float lit=exp(-max(h-.5,0.)*3.1); L+=T*ab*(vec3(1.,.36,.10)*lit*1.05+vec3(.010,.011,.013))*uGain; T*=1.-ab; }
+   if(f>0.){ float d=smoothstep(0.,.34,f); float tm=clamp(.18+.62*c+.42*d-.46*max(h-.25,0.),0.,1.); vec3 e=mix(vec3(1.,.21,.022),vec3(1.,.42,.095),smoothstep(.08,.45,tm)); e=mix(e,vec3(1.,.72,.33),smoothstep(.52,.95,tm)); e*=mix(1.1,13.,tm*tm)*d*smoothstep(1.3,.85,h); float ab=1.-exp(-d*dt*k*15.); L+=T*e*ab*uGain; T*=1.-ab; }
+   if(sm>0.&&uSmoke>0.){ float den=sm*sm*uSmoke; float ab=1.-exp(-den*dt*k*2.6); float lit=exp(-max(h-.5,0.)*3.1); L+=T*ab*(vec3(1.,.40,.14)*lit*.34+vec3(.008,.009,.011))*uGain; T*=1.-ab; }
    if(T<.02) break; t+=dt; }
   float fg=exp(-uFog.x*a*.8); o=vec4(L*fg,(1.-T)*mix(.55,1.,fg)); }`, { STEPS: gfx.q.flareSteps });
     this.L = 0; this.t = 0; this.set(0);

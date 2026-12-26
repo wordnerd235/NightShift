@@ -21,7 +21,9 @@ export function makeSky(scene, q) {
   // lightning inside the cloud
   { vec3 fd=normalize(uFlash.xyz); float cs=max(dot(d,fd),0.); float g=pow(cs,7.)*1.0+pow(cs,60.)*2.4+.075; vec2 toL=normalize(fd.xz*600.-p*.2+1e-3); float nl=cl(p+toL*110.); float rel=clamp(.55+(nl-n)*5.,.04,2.2); c+=uFlash.w*vec3(.40,.56,1.)*.62*g*rel*mix(1.15,.55,th)*(.25+.75*smoothstep(-.02,.12,d.y)); }
   // flare lights the storm from below
-  { float fh=H-uFlP.y; float q=dot(p-uFlP.xz,p-uFlP.xz)+fh*fh; float e=fh/(q*sqrt(q))*2.1e5; e=e/(1.+e*.35); vec3 fc=uFlC*vec3(1.,.80,.62); c+=fc*e*relF*(.18+1.0*th*th)*.036; vec3 fd=normalize(uFlP-cameraPosition); float cs=max(dot(d,fd),0.); c+=uFlC*(pow(cs,30.)*.006+pow(cs,260.)*.030); }
+  { float fh=H-uFlP.y; float q=dot(p-uFlP.xz,p-uFlP.xz)+fh*fh; float e=fh/(q*sqrt(q))*2.1e5; e=e/(1.+e*.35); vec3 fc=uFlC*vec3(1.,.74,.52); c+=fc*e*relF*(.05+1.35*th*th*th)*.060; vec3 fd=normalize(uFlP-cameraPosition); float cs=max(dot(d,fd),0.); c+=uFlC*(pow(cs,24.)*.0022+pow(cs,260.)*.022); }
+  // low scud under the main deck: ragged, fast, and close enough for the flare to light it properly
+  { float k2=175./(y+.05); vec2 p2=d.xz*k2+cameraPosition.xz+uTime*vec2(5.,2.); float n2=cl(p2*2.7+740.); float a2=smoothstep(.47,.64,n2)*smoothstep(.015,.10,y)*(1.-.75*uDawn)*.9; vec2 tf=normalize(uFlP.xz-p2+1e-3); float n3=cl((p2+tf*24.)*2.7+740.); float rl=clamp(.55+(n2-n3)*16.,.03,2.8); float q=dot(p2-uFlP.xz,p2-uFlP.xz)+11500.; float e2=1.23e6/(q*sqrt(q)); c=mix(c,vec3(.0020,.0026,.0036)+uGlow*vec3(.020,.0105,.0045)*hz*site+uFlash.w*vec3(.02,.028,.05)*rl,a2*.8); c+=uFlC*vec3(1.,.66,.40)*e2*rl*a2*.105; }
   // fireball
   if(uBoom.w>0.){ float q=dot(p-uBoom.xz,p-uBoom.xz)+2.2e5; float e=5.2e7/(q*sqrt(q)); float nb=cl(p+normalize(uBoom.xz-p+1e-3)*110.); c+=uBoom.w*vec3(1.,.42,.13)*e*clamp(.55+(n-nb)*11.,.02,2.4)*(.18+th*th)*.55; vec3 bd=normalize(vec3(uBoom.xyz)-cameraPosition); c+=uBoom.w*vec3(1.,.40,.12)*pow(max(dot(d,bd),0.),40.)*.012; }
   // dawn: gap under the cloud deck in the east
@@ -35,7 +37,7 @@ const FXV = `${COMMON} ${LIGHTS} ${RAINMAP}
 uniform float uTime; uniform vec3 uAmbU,uAmbD;
 // light arriving at a small particle, with forward scattering toward the eye
 vec3 partLight(vec3 p,float fwd){ vec3 L=(uAmbU+uAmbD)*1.4; vec3 V=normalize(cameraPosition-p); for(int i=0;i<${MAXL};i++){ if(i>=uLN) break; vec3 v=p-uLP[i].xyz; float d2=dot(v,v); if(d2>uLP[i].w*uLP[i].w) continue; vec3 l=-v/sqrt(d2); float c=cone(i,l); if(c<=0.) continue; float ph=mix(1.,.35+2.6*pow(max(-dot(l,V),0.),5.),fwd); L+=uLC[i].rgb*atten(i,d2+.35)*c*lampShadow1(i,v)*ph; }
- if(uSunC.b>.001) L+=uSunC*.8; if(uFlC.r>.001){ vec3 l=normalize(uFlP-p); L+=uFlC*(.12+1.5*fwd*pow(max(-dot(l,V),0.),7.))*flSh(p,0.,1.); } return L; }`;
+ if(uSunC.b>.001) L+=uSunC*.42; if(uFlC.r>.001){ vec3 l=normalize(uFlP-p); L+=uFlC*(.05+1.1*fwd*pow(max(-dot(l,V),0.),10.))*flSh(p,0.,1.); } return L; }`;
 const DTEST = 'uniform highp sampler2D tDepth; uniform vec2 uFull; uniform vec4 uProj; float linZ(float d){ return uProj.x*uProj.y/(uProj.y-d*(uProj.y-uProj.x)); }';
 
 function quads(n) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); let s = 12345; for (let i = 0; i < n * 4; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s / 4294967296; } g.setAttribute('aS', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; return g; }

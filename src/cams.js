@@ -12,12 +12,13 @@ export const CAMS = {
   10: { p: [-38, 1.7, 21.5], t: [0, 5, 0], name: 'muster' },
   11: { p: [-9.5, 1.2, 12.6], t: [30, 27, -80], fov: 62, name: 'flare from the road' },
   12: { p: [-52, 15, 40], t: [22, 24, -60], fov: 50, name: 'flare wide' },
+  14: { p: [27.5, 0.62, 19.2], t: [37, 2.4, -20], fov: 77, name: 'flare in the puddles' },
   13: { p: [-30, 3.2, 66], t: [4, 14, 0], fov: 52, name: 'loss from a distance' },
 };
 // Ending sequences. d: seconds, p to p2: camera path, t to t2: target path, fin and fout: fades
 export const SHOTS = {
   shutdown: [
-    { p: [-9.5, 1.0, 12.6], p2: [-8.4, 1.15, 11.6], t: [22, 22, -80], t2: [30, 30, -80], fov: 60, d: 8 },
+    { p: [27.5, 0.62, 19.2], p2: [26.6, 0.8, 18.6], t: [37, 2.4, -20], fov: 77, d: 8.5, linear: true },
     { p: [-52, 15, 40], p2: [-47, 17, 37], t: [22, 24, -60], fov: 48, d: 11, linear: true, at: 0.36, strikeAt: { dist: 2300, az: -1.5, bolt: true } },
     { p: [-2.6, 6.2, 3.7], p2: [-1.9, 6.35, 3.4], t: [28, 24, -62], t2: [32, 30, -66], fov: 46, d: 8, fout: 2.2 },
   ],
