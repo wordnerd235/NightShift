@@ -12,7 +12,7 @@ export function makeSky(scene, q) {
     fragmentShader: `${COMMON} in vec3 vD; layout(location=0) out vec4 o; uniform sampler2D tN; uniform float uTime,uDawn,uCover,uGlow; uniform vec4 uFlash,uBoom; uniform vec3 uFlP,uFlC;
  float cl(vec2 p){ vec2 w=vec2(uTime*.0009,uTime*.0004); float lod=clamp(log2(length(p-cameraPosition.xz)/900.),0.,6.); float a=textureLod(tN,p*.00016+w*.6,lod*.4).r; float b=textureLod(tN,p*.00047+w+a*.16,lod*.7).r; float c=textureLod(tN,p*.0015+w*1.7+b*.10,lod).r; float e=textureLod(tN,p*.0048+w*2.5+c*.06,lod+.5).r; return a*.44+b*.32+c*.17+e*.07; }
  void main(){ vec3 d=normalize(vD); float y=max(d.y,.0); const float H=520.; float k=H/(y+.055); vec2 p=d.xz*k+cameraPosition.xz; float dist=length(vec3(d.xz*k,H));
-  float n=cl(p); float th=smoothstep(.36,.64,n); // thickness
+  float n=mix(.5,cl(p),smoothstep(.0,.045,d.y)); float th=smoothstep(.36,.64,n); // thickness
   vec2 toF=normalize(uFlP.xz-p+1e-3); float nF=cl(p+toF*110.); float relF=clamp(.55+(n-nF)*11.,.02,2.4);
   float hz=exp(-y*5.5);
   vec3 c=mix(vec3(.0050,.0070,.0098),vec3(.0017,.0024,.0036),th); // cloud body, thin parts brighter

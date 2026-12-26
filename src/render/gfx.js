@@ -1,7 +1,7 @@
 // Renderer and frame graph:
 //   planar reflection -> HDR scene (MSAA) -> half-res fog + AO -> combine -> particles/flame -> bloom -> grade -> FXAA/upscale
 import * as THREE from 'three';
-import { U, COMMON, LIGHTS, MAXL, uberMaterial } from './shading.js';
+import { U, COMMON, LIGHTS, MAXL, uberMaterial, preMat } from './shading.js';
 import { makeTextures } from './textures.js';
 import { Lamps, drawDepth } from './lamps.js';
 import { LAYER } from './layers.js';
@@ -32,7 +32,7 @@ export class Gfx {
     const sq = { shadowTaps: this.q.shadowTaps };
     this.mats = { uber: uberMaterial({}, sq), ground: uberMaterial({ GROUND: 1, JOINTS: 1 }, sq), sign: uberMaterial({ SIGN: 1 }, sq), grate: uberMaterial({ GRATING: 1, ...(this.q.msaa ? { A2C: 1 } : {}) }, sq), grateSolid: uberMaterial({ GRATING: 1 }, sq) };
     this.grade = { exposure: 1, flash: 0, warm: 0, fade: 1, sat: 1, dawn: 0 };
-    this.scale = 1; this.fogAmt = 1; this.frame = 0;
+    this.scale = 1; this.prepass = !/[?&]prepass=0/.test(location.search); this.frame = 0;
     this._sun(); this._post(); this.resize();
   }
   _sun() {
@@ -131,7 +131,7 @@ void main(){ float d=textureLod(tDepth,vUv,0.).r; float z=linZ(d); vec3 vp=vpos(
       const rc = this.reflCam, e = c.matrixWorld.elements; rc.projectionMatrix.copy(c.projectionMatrix); rc.projectionMatrixInverse.copy(c.projectionMatrixInverse); const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(-e[0], e[1], -e[2]), new THREE.Vector3(e[4], -e[5], e[6]), new THREE.Vector3(e[8], -e[9], e[10]));
       rc.quaternion.setFromRotationMatrix(m); rc.position.set(e[12], -e[13], e[14]); rc.updateMatrixWorld(); U.uReflPass.value = 1; this._grateSwap(true); r.setRenderTarget(this.rtR); r.clear(true, true, false); r.render(this.scene, rc); this._grateSwap(false); U.uReflPass.value = 0;
     }
-    U.uRes.value.set(this.W, this.H); r.setRenderTarget(this.rtS); r.clear(true, true, false); r.render(this.scene, c); this.mainCalls = r.info.render.calls; this.mainTris = r.info.render.triangles;
+    U.uRes.value.set(this.W, this.H); r.setRenderTarget(this.rtS); r.clear(true, true, false); if (this.prepass) { const lm = c.layers.mask; c.layers.set(LAYER.MAIN); c.layers.enable(LAYER.DETAIL); this.scene.overrideMaterial = preMat; r.render(this.scene, c); this.scene.overrideMaterial = null; c.layers.mask = lm; } r.render(this.scene, c); this.mainCalls = r.info.render.calls; this.mainTris = r.info.render.triangles;
     const ty = Math.tan(c.fov * Math.PI / 360); P.uProj.value.set(c.near, c.far, ty * c.aspect, ty); P.uCamM.value.copy(c.matrixWorld); P.tDepth.value = this.rtS.depthTexture; P.uFull.value.set(this.W, this.H); P.uHalf.value.set(this.rtH.width, this.rtH.height);
     this.pass(this.mHalf, this.rtH);
     P.tHalf.value = this.rtH.texture; P.uDirB.value.set(1 / this.rtH.width, 0); this.pass(this.mBlur, this.rtB); P.tHalf.value = this.rtB.texture; P.uDirB.value.set(0, 1 / this.rtH.height); this.pass(this.mBlur, this.rtH); P.tHalf.value = this.rtH.texture;

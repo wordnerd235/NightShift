@@ -59,7 +59,7 @@ float rainExposure(vec3 p,float r){ vec3 q=rainUV(p); return .2*(rainAt(q)+rainA
 `;
 
 const VERT = /* glsl */`
-in vec4 aMat; in vec4 aCol; out vec3 vP,vN; out vec2 vUv; flat out vec4 vM; out vec4 vC;
+in vec4 aMat; in vec4 aCol; out vec3 vP,vN; out vec2 vUv; flat out vec4 vM; out vec4 vC; invariant gl_Position;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; vUv=uv; vM=aMat; vC=aCol; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
 const FRAG = /* glsl */`
@@ -128,7 +128,7 @@ void main(){
   if(ly==2){ if(field+(nz2.g-.5)*.5>.66) discard; rough=.6; }
   float lowN=textureLod(tN,vP.xz*.034+.17,0.).r*.62+textureLod(tN,vP.xz*.115+.61,0.).r*.38;
   seep=uWet*(.35+.4*smoothstep(.45,.6,lowN)); wet=max(wet,seep);
-  pud=smoothstep(.505,.575,lowN+.055*(.5-field)*2.)*wet*smoothstep(.15,.7,wet);
+  pud=smoothstep(.505,.575,lowN+.055*(.5-field)*2.-.16*smoothstep(42.,95.,length(vP.xz-vec2(4.,8.))))*wet*smoothstep(.15,.7,wet);
   #ifdef JOINTS
   if(ly==0){ vec2 j=abs(fract(vP.xz/vec2(4.,4.)+.5)-.5)*4.; float jl=smoothstep(.013+jw*.5,.004,min(j.x,j.y)); float eg=smoothstep(.10,.012,min(j.x,j.y)); alb*=1.-.75*jl; alb*=1.-.25*eg*nz2.g; vec2 sl=floor(vP.xz/4.+.5); alb*=.80+.36*hash12(sl+7.); pud*=1.-.0*jl; }
   #endif
@@ -150,7 +150,7 @@ void main(){
   vec3 dif=vec3(0.),spc=vec3(0.),bnc=vec3(0.); vec3 Pb=vP+Ng*(.012+.0022*dist);
   int NL=uLN; 
   for(int i=0;i<${MAXL};i++){ if(i>=NL) break; vec3 lv=uLP[i].xyz-vP; float d2=dot(lv,lv); float rg=uLP[i].w; if(d2>rg*rg) continue; float d=sqrt(d2); vec3 l=lv/d; float at=atten(i,d2); vec3 E=uLC[i].rgb*at;
-    if(i>0) bnc+=uLC[i].rgb*.0042*max(1.-d/rg,0.)*(.62-.38*N.y)/(1.+d2*.03);
+    if(i>0) bnc+=min(uLC[i].rgb,vec3(260.,150.,120.))*.0042*max(1.-d/rg,0.)*(.62-.38*N.y)/(1.+d2*.03);
     if(dot(N,l)<=0.) continue; float c=cone(i,l); if(c<=0.) continue;
     float s=lampShadow(i,Pb-uLP[i].xyz,jit); if(s<=0.) continue; float aw=clamp(al+.055/d,0.,1.); ggx(N,V,l,aw*aw,k,NV,E*c*s,dif,spc); }
   float a2=al*al;
@@ -185,6 +185,9 @@ export function uberMaterial(defs = {}, q = {}) {
   if (defs.SIGN) m.side = THREE.DoubleSide;
   return m;
 }
+
+// Depth prepass: the heavy surface shader then runs about once per pixel. Pushed back slightly so equal depths always pass.
+export const preMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 2, vertexShader: 'invariant gl_Position; void main(){ vec4 w=modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'out vec4 o; void main(){ o=vec4(0.); }' });
 
 // Depth-only materials for the shadow and rain maps.
 export const depthMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: 'void main(){ gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }', fragmentShader: 'out vec4 o; void main(){ o=vec4(1.); }' });

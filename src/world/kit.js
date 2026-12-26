@@ -24,7 +24,7 @@ export const M = {
   rust: [L.RUST, [1, 1, 1], 0], carbon: [L.PAINT, [0.16, 0.13, 0.115], 0.66], pipeGrey: [L.PAINT, [0.36, 0.37, 0.36], 0.50], pipeGreen: [L.PAINT, [0.075, 0.20, 0.125], 0.44], pipeBrown: [L.PAINT, [0.20, 0.10, 0.055], 0.5], pipeYellow: [L.PAINT, [0.55, 0.34, 0.04], 0.45], pipeBlue: [L.PAINT, [0.06, 0.13, 0.24], 0.42],
   blue: [L.GLOSS, [0.035, 0.105, 0.21], 0.38], green: [L.GLOSS, [0.04, 0.16, 0.085], 0.38], greyBox: [L.GLOSS, [0.40, 0.42, 0.41], 0.32], black: [L.GLOSS, [0.025, 0.025, 0.027], 0.25], white: [L.GLOSS, [0.78, 0.78, 0.74], 0.25],
   cast: [L.CAST, [0.10, 0.135, 0.145], 0.42], castGrey: [L.CAST, [0.28, 0.29, 0.28], 0.45], castGreen: [L.CAST, [0.05, 0.15, 0.09], 0.42], castBlue: [L.CAST, [0.04, 0.10, 0.19], 0.40], rubber: [L.RUBBER, [1, 1, 1], 0], conc: [L.GUNITE, [1, 1, 1], 0], slab: [L.SLAB, [1, 1, 1], 0], block: [L.BLOCK, [1, 1, 1], 0], checker: [L.CHECKER, [0.8, 0.8, 0.8], 0.42],
-  siding: [L.SIDING, [0.42, 0.46, 0.44], 0.42], sidingDark: [L.SIDING, [0.16, 0.18, 0.18], 0.5], brass: [L.STAINLESS, [1.0, 0.62, 0.24], 0.1], chrome: [L.PLAIN, [0.6, 0.6, 0.6], 0], plain: [L.PLAIN, [1, 1, 1], 0], asphalt: [L.ASPHALT, [1, 1, 1], 0], gravel: [L.GRAVEL, [1, 1, 1], 0],
+  siding: [L.SIDING, [0.42, 0.46, 0.44], 0.42], sidingDark: [L.SIDING, [0.16, 0.18, 0.18], 0.5], brass: [L.STAINLESS, [1.0, 0.62, 0.24], 0.1], chrome: [L.PLAIN, [0.6, 0.6, 0.6], 0], plain: [L.PLAIN, [1, 1, 1], 0], asphalt: [L.ASPHALT, [1, 1, 1], 0], gravel: [L.GRAVEL, [0.56, 0.56, 0.55], 0],
 };
 
 export class Kit {
