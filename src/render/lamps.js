@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { U, MAXL, LAMP_NEAR, depthMat, gratingDepthMat } from './shading.js';
 import { LAYER } from './layers.js';
+import { LIGHT } from '../config.js';
 
 const COLS = 4, ROWS = 6;
 
@@ -41,7 +42,7 @@ export class Lamps {
     rest.sort((a, b) => a._k - b._k); act.push(...rest.slice(0, max - 1));
     act.forEach((l, i) => {
       U.uLP.value[i].set(l.pos.x, l.pos.y, l.pos.z, l.range); U.uLD.value[i].set(l.dir.x, l.dir.y, l.dir.z, l.cosO);
-      const p = l.power * l.level; U.uLC.value[i].set(l.color.r * p, l.color.g * p, l.color.b * p, l.cosI); U.uLR.value[i].set(l.right.x, l.right.y, l.right.z, 0);
+      const p = l.power * l.level * (i ? LIGHT.power : 1); U.uLC.value[i].set(l.color.r * p, l.color.g * p, l.color.b * p, l.cosI); U.uLR.value[i].set(l.right.x, l.right.y, l.right.z, 0);
       if (l.slot >= 0) U.uLS.value[i].set((l.slot % COLS) / COLS, ((l.slot / COLS) | 0) / ROWS, 1 / COLS, 1 / Math.tan(l.fov * Math.PI / 360)); else U.uLS.value[i].set(0, 0, 0, 1);
     });
     U.uLN.value = act.length;

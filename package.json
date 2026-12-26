@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --outDir docs",
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "dependencies": {
     "three": "^0.188.0"

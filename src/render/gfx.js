@@ -15,7 +15,7 @@ vec3 vpos(vec2 uv,float z){ return vec3((uv*2.-1.)*uProj.zw*z,-z); }\n`;
 
 export class Gfx {
   constructor(canvas, qName) {
-    this.q = GFX.quality[qName]; this.qName = qName;
+    this.q = { ...GFX.quality[qName] }; this.qName = qName; { const o = new URLSearchParams(location.search); for (const k of Object.keys(this.q)) if (o.has('q.' + k)) this.q[k] = +o.get('q.' + k); }
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, preserveDrawingBuffer: /[?&]shot/.test(location.search), powerPreference: 'high-performance' });
     r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.setPixelRatio(1);
     const gl = r.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info');
@@ -89,7 +89,7 @@ void main(){ float d=textureLod(tDepth,vUv,0.).r; float z=linZ(d); vec3 vp=vpos(
   L+=uLC[i].rgb*acc*(B-A)/D/float(VST)*(i==0?.28:1.); }
  L*=uFog.y*.0796;
  if(uFlC.r>.001){ float acc=0.; for(int j=0;j<10;j++){ float xi=(float(j)+jit)/10.; float t=xi*xi*min(tmax,70.); vec3 p=uCam+rd*t; acc+=flSh(p,jit,2.)*exp(-uFog.x*t)*2.*xi*min(tmax,70.)*.1; } float mu=dot(rd,normalize(uFlP-uCam)); L+=uFlC*acc*uFog.y*(.018+.05*pow(max(mu,0.),6.)); }
- if(uSunC.r+uSunC.b>.001) L+=uSunC*(1.-exp(-tmax*.03))*uFog.y*.16;
+ if(uSunC.r+uSunC.b>.001) L+=uSunC*(1.-exp(-tmax*.02))*uFog.y*.35;
 #endif
  o=vec4(min(L,vec3(60.)),ao); }`, { AOS: this.q.ao, VST: vol, SHQ: 1 });
     this.mBlur = fs({ ...P }, `${DEPTH} uniform sampler2D tHalf; uniform vec2 uDirB; void main(){ float z=linZ(textureLod(tDepth,vUv,0.).r); vec4 s=textureLod(tHalf,vUv,0.)*1.; float w=1.; for(int i=-3;i<=3;i++){ if(i==0) continue; vec2 u=vUv+uDirB*float(i); float zz=linZ(textureLod(tDepth,u,0.).r); float k=exp(-float(i*i)*.13)*max(0.,1.-abs(zz-z)/(.06*z+.12)); s+=textureLod(tHalf,u,0.)*k; w+=k; } o=s/w; }`);
@@ -104,7 +104,7 @@ void main(){ float d=textureLod(tDepth,vUv,0.).r; float z=linZ(d); vec3 vp=vpos(
  void main(){ vec3 c=textureLod(tColor,vUv,0.).rgb; vec3 b=textureLod(tBloom,vUv,0.).rgb; c+=b*uFx.x*vec3(1.06,.97,.9); vec2 q=vUv-.5; q.x*=uAsp*.62; float vg=1.-smoothstep(.25,1.05,length(q))*.55; c*=uExp*vg;
  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uFx.z); 
  c=mix(c,c*vec3(.86,1.,1.14),(1.-smoothstep(.0,.11,l))*.55*(1.-uFx.y)); c+=vec3(.0010,.0017,.0021)*(1.-uFx.y*.5);
- c=clamp(aces(c),0.,1.); c=mix(c,c*c*(3.-2.*c),.16); c*=mix(vec3(1.),vec3(1.02,1.,.965),smoothstep(.35,1.,l)); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c*=uFade; o=vec4(c,dot(c,vec3(.299,.587,.114))); }`);
+ c=clamp(aces(c),0.,1.); c=mix(c,c*c*(3.-2.*c),.30); c*=mix(vec3(1.),vec3(1.02,1.,.965),smoothstep(.35,1.,l)); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c*=uFade; o=vec4(c,dot(c,vec3(.299,.587,.114))); }`);
     this.mFinal = fs({ ...P, uTime: U.uTime, uFull: P.uFull, uGrain: { value: 0.03 } }, `${COMMON} uniform sampler2D tColor; uniform vec2 uFull; uniform float uTime,uGrain; void main(){ vec2 t=1./uFull; vec4 m=textureLod(tColor,vUv,0.); float nw=textureLod(tColor,vUv+vec2(-t.x,-t.y)*.5,0.).a,ne=textureLod(tColor,vUv+vec2(t.x,-t.y)*.5,0.).a,sw=textureLod(tColor,vUv+vec2(-t.x,t.y)*.5,0.).a,se=textureLod(tColor,vUv+t*.5,0.).a; float mn=min(m.a,min(min(nw,ne),min(sw,se))),mx=max(m.a,max(max(nw,ne),max(sw,se)));
  vec3 c=m.rgb; if(mx-mn>max(.045,mx*.11)){ vec2 d=vec2(-((nw+ne)-(sw+se)),((nw+sw)-(ne+se))); float rd=max((nw+ne+sw+se)*.03125,.0078); float rm=1./(min(abs(d.x),abs(d.y))+rd); d=clamp(d*rm,-8.,8.)*t; vec4 A=.5*(textureLod(tColor,vUv+d*(1./3.-.5),0.)+textureLod(tColor,vUv+d*(2./3.-.5),0.)); vec4 B=A*.5+.25*(textureLod(tColor,vUv-d*.5,0.)+textureLod(tColor,vUv+d*.5,0.)); c=(B.a<mn||B.a>mx)?A.rgb:B.rgb; }
  float g=hash12(gl_FragCoord.xy+fract(uTime*7.13)*911.)-.5; float l=dot(c,vec3(.3,.59,.11)); c+=g*uGrain*(1.-l*.7)*smoothstep(0.,.06,l+.02); c+=(hash12(gl_FragCoord.yx+31.)-.5)/255.; o=vec4(c,1.); }`);

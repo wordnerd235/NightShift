@@ -35,6 +35,8 @@ export function buildRack({ k, e, s, steam, drips }) {
   // floods aimed into the unit
   const fl = (x, y, z, d, o) => { k.mat(M.galv); k.box([x, y - 0.22, z - 0.16], [0.06, 0.06, 0.5]); return e.lamp([x, y, z], d, { kind: 'flood', ...o }); };
   fl(-6.4, 7.0, -7.4, [0.22, -0.8, 0.62], { power: 80, range: 22, outer: 60, inner: 24, name: 'rackW' }); fl(9.4, 7.2, -7.4, [0.05, -0.72, 0.68], { power: 92, range: 24, outer: 60, inner: 22, name: 'rackE' });
+  // cold area floods on masts behind the rack
+  for (const [x, z, d, n] of [[-19, -15.5, [0.62, -0.42, 0.62], 'haloW'], [21, -15.2, [-0.66, -0.40, 0.55], 'haloE']]) { k.mat(M.galv); k.cyl([x, 0, z], [x, 13.2, z], 0.13, 12, 0.08); k.box([x, 13.0, z], [1.1, 0.08, 0.08]); e.lamp([x, 12.9, z + 0.35], d, { kind: 'flood', color: LIGHT.halide, power: 420, range: 52, outer: 42, inner: 16, name: n }); }
   for (const x of [-14.8, -0.6, 14.5]) { k.mat(M.galv); k.cyl([x, 4.25, -10.4], [x, 4.6, -10.4], 0.016, 7); e.lamp([x, 4.1, -10.4], [0, -1, 0], { kind: 'jar', power: 17, range: 13, outer: 78, inner: 52, name: 'rackU', color: x < -10 ? LIGHT.sodiumOld : LIGHT.sodium }); }
   steam.add({ p: [-7.2, 8.6, -8.5], v: [0.3, 0.9, 0.2], size: 0.34, dens: 0.34, life: 5, n: 18 }); steam.add({ p: [12.0, 5.2, -8.0], v: [0.6, -0.35, 0.8], size: 0.22, dens: 0.36, life: 3.5, n: 16 });
   for (let i = 0; i < 30; i++) drips.push([rr(-14, 14), 4.6, rr(-12, -8)]);

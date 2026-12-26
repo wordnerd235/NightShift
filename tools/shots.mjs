@@ -11,6 +11,6 @@ const b = await chromium.launch(); let bad = 0;
 const qi = args.indexOf('--q'); const Q = qi >= 0 ? args.splice(qi, 2)[1] : 'high';
 const p = await b.newPage({ viewport: { width: W, height: H } }); let log = [];
 p.on('console', (m) => { if (!/GPU stall|ReadPixels|vite/.test(m.text())) log.push(`[${m.type()}] ${m.text().slice(0, 1500)}`); if (m.type() === 'error') bad++; }); p.on('pageerror', (e) => { log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 900)); bad++; });
-let t = Date.now(); await p.goto(`http://localhost:5199/?shot=1&q=${Q}`); try { await p.waitForFunction(() => document.title === 'READY', null, { timeout: 200000 }); } catch { log.push('TIMEOUT'); bad++; } console.log('load', Date.now() - t, 'ms\n  ' + log.join('\n  ')); log = [];
+let t = Date.now(); await p.goto(`http://localhost:5199/?shot=1&q=${Q}&q.tex=${process.env.TEX || 512}`); try { await p.waitForFunction(() => document.title === 'READY', null, { timeout: 200000 }); } catch { log.push('TIMEOUT'); bad++; } console.log('load', Date.now() - t, 'ms\n  ' + log.join('\n  ')); log = [];
 if (!bad) for (const q of args) { t = Date.now(); const info = await p.evaluate((s) => window.NS.shot(s), q); const d = await p.evaluate(() => document.getElementById('c').toDataURL('image/jpeg', 0.9)); const f = `${out}/${q.replace(/[^\w.=-]+/g, '_')}.jpg`; fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f, Date.now() - t, 'ms calls/tris', info.join('/'), log.join('\n  ')); log = []; }
 await b.close(); await srv.close(); process.exit(bad ? 1 : 0);

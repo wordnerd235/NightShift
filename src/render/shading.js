@@ -86,8 +86,8 @@ void main(){
   { // bearing bars across uv.x, cross rods along uv.y, traced through the bar depth
     vec2 g=vUv; vec2 fw=fwidth(g)+1e-5; vec3 Tx=normalize(dFdx(vP)*dFdy(vUv).y-dFdy(vP)*dFdx(vUv).y); Tx*=sign(dFdx(vUv).x*dFdy(vUv).y-dFdy(vUv).x*dFdx(vUv).y); float vy=max(abs(dot(V,Ng)),.04);
     float p=.0302,t=.0048,dep=.030; float sl=dot(V,Tx)/vy*dep*sign(dot(Ng,V)); float a=mod(g.x,p); float w=t+abs(sl); float x=sl>0.?a:p-a+t; x=mod(x,p);
-    float cov=smoothstep(w+fw.x*.5,w-fw.x*.5,x)+smoothstep(p-fw.x*.5,p+fw.x*.5,x); cov=mix(clamp(cov,0.,1.),clamp(w/p,0.,1.),smoothstep(p*.35,p*1.2,fw.x));
-    float q=abs(mod(g.y,.1)-.05); float rod=smoothstep(.0035+fw.y*.5,.0035-fw.y*.5,q); rod=mix(rod,.07,smoothstep(.03,.09,fw.y)); float al=max(cov,rod);
+    float cov=smoothstep(w+fw.x*.5,w-fw.x*.5,x)+smoothstep(p-fw.x*.5,p+fw.x*.5,x); cov=mix(clamp(cov,0.,1.),clamp(w/p,0.,1.),smoothstep(p*.16,p*.55,fw.x));
+    float q=abs(mod(g.y,.1)-.05); float rod=smoothstep(.0035+fw.y*.5,.0035-fw.y*.5,q); rod=mix(rod,.07,smoothstep(.012,.04,fw.y)); float al=max(cov,rod);
     #ifdef A2C
     outC.a=al; if(al<.02) discard;
     #else
@@ -101,7 +101,7 @@ void main(){
   { float k=smoothstep(.42,.58,nz2.r); vec2 r2=mat2(.8,-.6,.6,.8)*uv*.83+.37; vec2 g2x=mat2(.8,-.6,.6,.8)*gx*.83,g2y=mat2(.8,-.6,.6,.8)*gy*.83; ta=mix(ta,textureGrad(tA,vec3(r2,ly),g2x,g2y),k); tb=mix(tb,textureGrad(tB,vec3(r2,ly),g2x,g2y),k); }
 #endif
   if(lp.w>.5&&dist<7.){ float k=smoothstep(7.,3.,dist)*.65; vec4 d1=textureGrad(tB,vec3(uv*5.3,ly),gx*5.3,gy*5.3); vec4 d0=textureGrad(tA,vec3(uv*5.3,ly),gx*5.3,gy*5.3); tb.xy+=(d1.xy-.5)*k; ta.rgb*=mix(1.,.55+.8*d0.g/max(ta.g,.2)*.55,k); }
-  float jw=fwidth(vP.x)+fwidth(vP.z);
+  float jw=fwidth(vP.x)+fwidth(vP.z), fwu=max(length(dFdx(vUv)),length(dFdy(vUv)));
   float metal=tb.a, rough=tb.b, field=ta.a; vec3 alb=dec(ta.rgb)*vC.rgb; vec3 tn=vec3(tb.xy*2.-1.,0.); 
 #ifdef SIGN
   vec4 sg=texture(tSign,vUv); alb=dec(sg.rgb); if(sg.a<.4) discard; rough=.38; metal=0.; field=.35; tn=vec3(0.); ly=7; lp=LP[7]; { float g=smoothstep(.45,.75,nz2.g); alb*=1.-.45*g*(.3+wear); rough+=.25*g; }
@@ -111,7 +111,7 @@ void main(){
   float expo=rainExposure(vP+Ng*.06+vec3(0.,.04,0.),.0035);
   float skyv=rainExposure(vP+vec3(0.,.3,0.)+Ng*.2,.034);
   // rust: per-object wear pushes the threshold, run-off lines and splash zone help it
-  if(lp.y>.5){ float w=wear*.72+.10*smoothstep(.45,.0,vP.y)*wear; float s=field+side*(stk.a-.5)*.42*wear+(nz2.g-.5)*.18; float r=smoothstep(1.-w-.015,1.-w+.055,s); float halo=smoothstep(1.-w-.16,1.-w,s)*(1.-r);
+  if(lp.y>.5){ float w=wear*.72+.10*smoothstep(.45,.0,vP.y)*wear; float s=field+side*(stk.a-.5)*.42*wear+(nz2.g-.5)*.30; float r=smoothstep(1.-w-.015,1.-w+.055,s); float halo=smoothstep(1.-w-.16,1.-w,s)*(1.-r);
     alb=mix(alb,alb*vec3(.62,.40,.25),halo*.75*min(1.,wear*2.));
     if(r>.004){ vec2 ru=vUv/1.1; vec4 ra=textureGrad(tA,vec3(ru,4),gx*lp.x/1.1,gy*lp.x/1.1), rb=textureGrad(tB,vec3(ru,4),gx*lp.x/1.1,gy*lp.x/1.1); alb=mix(alb,dec(ra.rgb),r); rough=mix(rough,rb.b,r); metal=mix(metal,0.,r); tn.xy=mix(tn.xy,rb.xy*2.-1.,r); lp.z=mix(lp.z,.7,r); }
     float drp=smoothstep(.60,.86,stk.a)*side*wear; alb=mix(alb,alb*vec3(.50,.33,.21),drp*.8); rough=mix(rough,.8,drp*.4); }
@@ -130,14 +130,14 @@ void main(){
   if(ly==0){ vec2 j=abs(fract(vP.xz/vec2(4.,4.)+.5)-.5)*4.; float jl=smoothstep(.013+jw*.5,.004,min(j.x,j.y)); float eg=smoothstep(.10,.012,min(j.x,j.y)); alb*=1.-.75*jl; alb*=1.-.25*eg*nz2.g; vec2 sl=floor(vP.xz/4.+.5); alb*=.80+.36*hash12(sl+7.); pud*=1.-.0*jl; }
   #endif
   alb=mix(alb,alb*mix(vec3(1.),vec3(.40,.38,.37),lp.z),wet*.95);
-  rough=mix(rough,mix(.42,.24,smoothstep(.35,.55,lowN)),wet*.9); tn.xy*=mix(1.,.55,wet);
+  rough=mix(rough,mix(.36,.17,smoothstep(.35,.55,lowN)),wet*.92); tn.xy*=mix(1.,.55,wet);
   if(pud>.001){ alb=mix(alb,alb*vec3(.55,.56,.52),pud); rough=mix(rough,.035,smoothstep(.25,.8,pud)); tn.xy*=1.-smoothstep(.1,.6,pud); vec2 rp=ripples(vP.xz,uTime*1.4)*uRain*expo*smoothstep(14.,3.,dist); vec2 wv=(textureLod(tN,vP.xz*.35+uTime*vec2(.03,.02),0.).rg-.5)*.012; Nw=vec3(rp.x*.22+wv.x,0.,rp.y*.22+wv.y)*smoothstep(.3,.8,pud); }
 #else
   alb*=mix(1.,.45,wet*lp.z);
   float upw=smoothstep(.55,.95,up); 
   { float bead=textureLod(tN,vUv*vec2(3.1,3.1),0.).b; float run=textureLod(tN,vec2(hz*.9,vP.y*.22+uTime*.16),0.).a; float rv=smoothstep(.66,.80,run)*side; float film=wet*mix(.62,.95,max(upw,rv));
     rough=mix(rough,mix(.20,.09,max(upw*nz2.r,rv)),film*(1.-.35*lp.z)); tn.xy*=1.-.45*film; 
-    if(dist<9.&&wet>.05){ float k=wet*smoothstep(9.,4.,dist); vec2 e=vec2(.012,0.); vec2 bu=vUv*2.7; float b0=textureLod(tN,bu,0.).b; vec2 bg=vec2(textureLod(tN,bu+e.xy,0.).b-b0,textureLod(tN,bu+e.yx,0.).b-b0); tn.xy-=bg*k*.55*(.35+.65*side); } }
+    if(dist<6.&&wet>.05){ float k0=wet*(1.-.7*lp.z); float k=0.; vec2 bg=vec2(0.); for(int q=0;q<2;q++){ float s=q==0?88.:190.; float fk=smoothstep(.34,.10,fwu*s)*k0; k=max(k,fk); vec2 bu=vUv*s; bu.y+=side*floor(uTime*.7*(.4+hash12(vec2(floor(bu.x),3.)))+0.)*0.; vec2 c=floor(bu),f=fract(bu)-.5; vec4 h=hash42(c+float(q)*53.); vec2 o=f-(h.xy-.5)*.5; float R=.12+.22*h.z; float l=length(o); if(h.w>.42&&l<R) bg+=o/R*(l/R)*fk; } tn.xy+=bg*.55; rough=mix(rough,.08,min(1.,length(bg)*1.6)*.7); } }
 #endif
   vec3 N=Ng; { mat3 tbn=cotan(Ng,vP,vUv); tn.z=sqrt(max(1.-dot(tn.xy,tn.xy),.05)); N=normalize(tbn*tn); if(any(isnan(N))) N=Ng; }
   N=normalize(N+Nw);
@@ -159,8 +159,8 @@ void main(){
   vec4 er=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); vec2 ab=vec2(-1.04,1.04)*(min(er.x*er.x,exp2(-9.28*NV))*er.x+er.y)+er.zw;
   vec3 env=textureLod(tEnv,R,rough*7.5).rgb*uEnvK; env=env*mix(.5,1.,skyv)+mix(uAmbD,uAmbU,R.y*.5+.5)*.32*sv+bnc*.35;
 #ifdef GROUND
-  if(uReflPass<.5&&uReflOn>.5&&Ng.y>.9&&vP.y<.08){ vec2 su=gl_FragCoord.xy/uRes; su.x=1.-su.x; vec2 of=vec2(-N.x+Ng.x,0.)*vec2(.55,0.); vec3 vr=(viewMatrix*vec4(N-Ng,0.)).xyz; su+=vec2(-vr.x,vr.y)*.42/(1.+dist*.12); float rr=smoothstep(.03,.5,rough); float lod=rr*4.2; vec3 pr=vec3(0.);
-    if(rr<.02) pr=textureLod(tRefl,su,0.).rgb; else { float sp=rr*.16; float wS=0.; for(int q=-3;q<=3;q++){ float fq=(float(q)+(jit-.5)*.9)/3.; float w=exp(-fq*fq*2.2); pr+=w*textureLod(tRefl,clamp(su+vec2(0.,fq*sp),vec2(.002),vec2(.998)),lod).rgb; wS+=w; } pr/=wS; }
+  if(uReflPass<.5&&uReflOn>.5&&Ng.y>.9&&vP.y<.08){ vec2 su=gl_FragCoord.xy/uRes; su.x=1.-su.x; vec2 of=vec2(-N.x+Ng.x,0.)*vec2(.55,0.); vec3 vr=(viewMatrix*vec4(N-Ng,0.)).xyz; su+=vec2(-vr.x,vr.y)*.42/(1.+dist*.12); float rr=smoothstep(.03,.5,rough); float lod=rr*3.4; vec3 pr=vec3(0.);
+    if(rr<.02) pr=textureLod(tRefl,su,0.).rgb; else { float sp=rr*.30; float wS=0.; for(int q=-4;q<=4;q++){ float fq=float(q)/4.; float w=exp(-fq*fq*2.2); pr+=w*textureLod(tRefl,clamp(su+vec2(0.,fq*sp),vec2(.002),vec2(.998)),lod).rgb; wS+=w; } pr/=wS; }
     env=pr*mix(1.,.8,rr); spc*=smoothstep(.02,.09,rough); }
 #endif
   float gl=1.-rough; vec3 spe=env*(F0g*ab.x+ab.y)*mix(1.,.8,rough);

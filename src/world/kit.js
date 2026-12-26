@@ -20,7 +20,7 @@ class Buf {
 // ---- palette: layer, tint (linear), wear 0..1
 export const M = {
   struct: [L.PAINT, [0.20, 0.245, 0.225], 0.50], structOld: [L.PAINT, [0.23, 0.25, 0.22], 0.62], rail: [L.PAINT, [0.62, 0.40, 0.035], 0.46], yellow: [L.GLOSS, [0.70, 0.42, 0.03], 0.42], red: [L.GLOSS, [0.42, 0.028, 0.02], 0.40], redBright: [L.GLOSS, [0.62, 0.03, 0.02], 0.22],
-  galv: [L.GALV, [0.9, 0.9, 0.9], 0.36], galvOld: [L.GALV, [0.62, 0.61, 0.58], 0.55], clad: [L.CLAD, [1, 1, 1], 0.26], cladOld: [L.CLAD, [0.74, 0.73, 0.70], 0.42], ss: [L.STAINLESS, [1, 1, 1], 0.10], ssDark: [L.STAINLESS, [0.55, 0.54, 0.52], 0.2],
+  galv: [L.GALV, [0.9, 0.9, 0.9], 0.36], galvOld: [L.GALV, [0.62, 0.61, 0.58], 0.40], clad: [L.CLAD, [1, 1, 1], 0.26], cladOld: [L.CLAD, [0.74, 0.73, 0.70], 0.42], ss: [L.STAINLESS, [1, 1, 1], 0.10], ssDark: [L.STAINLESS, [0.55, 0.54, 0.52], 0.2],
   rust: [L.RUST, [1, 1, 1], 0], carbon: [L.PAINT, [0.16, 0.13, 0.115], 0.66], pipeGrey: [L.PAINT, [0.36, 0.37, 0.36], 0.50], pipeGreen: [L.PAINT, [0.075, 0.20, 0.125], 0.44], pipeBrown: [L.PAINT, [0.20, 0.10, 0.055], 0.5], pipeYellow: [L.PAINT, [0.55, 0.34, 0.04], 0.45], pipeBlue: [L.PAINT, [0.06, 0.13, 0.24], 0.42],
   blue: [L.GLOSS, [0.035, 0.105, 0.21], 0.38], green: [L.GLOSS, [0.04, 0.16, 0.085], 0.38], greyBox: [L.GLOSS, [0.40, 0.42, 0.41], 0.32], black: [L.GLOSS, [0.025, 0.025, 0.027], 0.25], white: [L.GLOSS, [0.78, 0.78, 0.74], 0.25],
   cast: [L.CAST, [0.10, 0.135, 0.145], 0.42], castGrey: [L.CAST, [0.28, 0.29, 0.28], 0.45], castGreen: [L.CAST, [0.05, 0.15, 0.09], 0.42], castBlue: [L.CAST, [0.04, 0.10, 0.19], 0.40], rubber: [L.RUBBER, [1, 1, 1], 0], conc: [L.GUNITE, [1, 1, 1], 0], slab: [L.SLAB, [1, 1, 1], 0], block: [L.BLOCK, [1, 1, 1], 0], checker: [L.CHECKER, [0.8, 0.8, 0.8], 0.42],

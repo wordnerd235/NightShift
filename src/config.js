@@ -5,7 +5,7 @@
 export const GFX = {
   fov: 68,            // vertical field of view, degrees
   zoomFov: 26,        // while leaning in to read a gauge (right mouse)
-  exposure: 1.0,      // global exposure before the film curve
+  exposure: 1.12,     // global exposure before the film curve
   bloom: 0.055,       // restrained on purpose
   saturation: 1.0,
   grain: 0.028,
@@ -24,12 +24,14 @@ export const LIGHT = {
   sodium: [1.0, 0.47, 0.115],      // high-pressure sodium, about 2000 K, linear RGB
   sodiumOld: [1.0, 0.40, 0.075],   // an ageing lamp
   fluo: [0.80, 1.0, 0.82],         // shelter tube, slightly green
+  halide: [0.50, 0.78, 1.0],       // metal-halide area floods: the cold back light
   led: [0.86, 0.95, 1.0],
-  ambientUp: [0.0100, 0.0150, 0.0200],   // storm sky fill
-  ambientDown: [0.0120, 0.0090, 0.0060], // light bounced off wet ground
-  fogColor: [0.0060, 0.0062, 0.0066],
-  fogDensity: 0.0065,              // extinction per metre
-  fogScatter: 0.13,                // brightness of light shafts
+  power: 1.55,                     // master multiplier for all lamps
+  ambientUp: [0.020, 0.034, 0.047],   // storm sky fill
+  ambientDown: [0.012, 0.013, 0.013], // light bounced off wet ground
+  fogColor: [0.0062, 0.0080, 0.0098],
+  fogDensity: 0.0050,              // extinction per metre
+  fogScatter: 0.062,               // brightness of light shafts
 };
 
 // ---------------------------------------------------------------- tags used on signs, radio and report
@@ -37,3 +39,84 @@ export const TAGS = { reactor: 'R-201', valve: 'TV-201', bypass: 'HV-206', pumpA
 
 // flare tip position in world metres, used by the light, the flame and the sky
 export const FLARE = { base: [58, 0, -112], tip: 58 };
+
+// ================================================================ PROCESS (fictional chemistry, realistic magnitudes)
+// Units: seconds of PROCESS time, kg, kJ, kW, deg C, bar. Gauge pressures are named barg.
+export const PROC = {
+  timeScale: 6,            // process seconds per real second. All plant clocks run on process time
+  dt: 0.5,                 // integration step, s
+  clockStart: [2, 0],      // shift clock when the player takes control
+
+  heatCapacity: 26500,     // kJ/K, 10.5 t of contents plus vessel steel
+  agitatorKW: 12,
+
+  // desired reaction, reagent B fed into the batch. First order in unreacted B
+  feedRate: 0.22,          // kg/s of B, the reduced rate agreed for the override
+  feedTotal: 2600,         // kg of B still to be added at the start
+  feedTemp: 25, feedCp: 2.0,
+  dHr: 900,                // kJ per kg of B
+  k1_82: 0.00062,          // 1/s at 82 C. Low enough that about 350 kg of B is always waiting unreacted
+  E1: 75000,               // J/mol
+  // secondary decomposition: the reason a runaway no longer needs the feed
+  Qd_118: 470,             // kW at 118 C with nothing consumed yet
+  E2: 138000,              // J/mol
+  dEnergy: 5.6e6,          // kJ available in total
+
+  // jacket: UA is wall resistance in series with a water film that depends on flow^0.8
+  uaWall: 7.4, uaFilm: 21, // kW/K at design flow
+  cwTemp: 28, cwFlowDesign: 90, // C, m3/h
+  cwResidual: 0.35,        // m3/h that thermosiphons through a stopped or shut system
+  jacketTau: 40,           // s, lag of the jacket return temperature
+
+  // vapour space
+  pvap_82: 1.55, hvapMolar: 37500, hvap: 350, // bara, J/mol, kJ/kg
+  padBar: 1.0,             // nitrogen pad partial pressure at 82 C, bar
+  gasPerKJ: 2.3e-6,        // bar of non-condensable gas per kJ of decomposition
+  ventK: 0.36,             // kg/s per bara through XV-250 to flare, wide open
+  psvK: 0.46,              // kg/s per bara through PSV-204, wide open, vapour only
+  twoPhase: { startKW: 1500, fullKW: 4500, factor: 0.28 }, // swell cuts relief capacity in a fast runaway
+  backPressure: 1.15,      // bara in the flare header
+};
+
+// ---------------------------------------------------------------- control, protection and mechanical limits
+export const SAFETY = {
+  tSet: 82,                // TIC-201 set point, C
+  tHigh: 92,               // TAH-201, BPCS high alarm
+  tFeedStop: 100,          // board stops the reagent feed when TI-201 reaches this
+  tshh: 110,               // TSHH-202, SIS high-high temperature. In approved override tonight
+  tshhBypassed: true,
+  pHigh: 4.5,              // PAH-203
+  pshh: 8.0,               // PSHH-203, SIS high-high pressure, barg. In service
+  sisVoteDelay: 4,         // s, 2oo3 voting and scan
+  psvSet: 10.0, psvFull: 11.0, // barg. MAWP is 10.0
+  ruptureBarg: 21.0,       // manway gasket fails
+  xvStroke: 18,            // s to stroke a shutdown valve (3 s for the player)
+  tic: { kc: 3.0, ti: 420, outMin: 6 }, // controller gain %/K, integral s, minimum output %
+};
+
+// ---------------------------------------------------------------- cooling water hydraulics
+export const CW = {
+  pumpHead: 6.2,           // bar at zero flow
+  headDroop: 0.00016,      // bar per (m3/h)^2
+  kFixed: 52, kvValve: 74, kvBypass: 58, // flow coefficients, m3/h per sqrt(bar)
+  rangeability: 45,        // equal-percentage trim of TV-201
+  valveStroke: 14,         // s for full travel of TV-201
+  suction: 0.35,           // barg at the pump suction
+  restartTrip: 45,         // s that P-205A survives a restart before it trips on overload again
+  bypassTurns: 9,          // handwheel turns from shut to open
+};
+
+// ---------------------------------------------------------------- causes. preT is where the reactor already is at 02:00
+export const CAUSES = {
+  valve:       { title: 'TV-201 seized', preT: 84.5, stuckAt: 0.05 },
+  pump:        { title: 'P-205A tripped', preT: 84.0 },
+  transmitter: { title: 'TT-201 reading falsely low', preT: 87.0, wStart: 0.10, wEnd: 0.50, wTime: 3000 }, // w: share of the signal shunted to head temperature by water
+};
+
+// ---------------------------------------------------------------- when a run counts as settled
+export const OUTCOME = {
+  settleDrop: 1.5,         // C below the peak, with cooling proven, before ending 1
+  settleHold: 60,          // s of falling temperature
+  shutdownTemp: 88, shutdownBarg: 2.2, // depressured and cooling: ending 2 complete
+  forecast: 5400,          // s that the point-of-no-return forecast looks ahead
+};

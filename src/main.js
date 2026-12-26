@@ -17,7 +17,7 @@ gfx.lamps.renderStatic(gfx.renderer, gfx.scene); gfx.renderRainMap(); gfx.render
 gfx.captureEnv([-1.2, 2.6, 4.6]);
 function apply(P) { // review cameras and looks, also callable from the screenshot tool without a reload
   const cam = CAMS[P.get('cam') || '1'] ?? CAMS['1']; gfx.camera.position.set(...cam.p); gfx.camera.lookAt(...cam.t); gfx.camera.fov = cam.fov ?? 68; gfx.camera.updateProjectionMatrix();
-  const f = +(P.get('flash') || 0); U.uSunC.value.setRGB(2.2 * f, 2.7 * f, 3.6 * f); U.uAmbU.value.setRGB(...LIGHT.ambientUp); U.uAmbU.value.r += .25 * f; U.uAmbU.value.g += .31 * f; U.uAmbU.value.b += .42 * f; S.uFlash.value.set(-0.4, 0.35, -1, 1.2 * f);
+  const f = +(P.get('flash') || 0); U.uSunC.value.setRGB(2.9 * f, 4.1 * f, 6.4 * f); U.uAmbU.value.setRGB(...LIGHT.ambientUp); U.uAmbU.value.r += .06 * f; U.uAmbU.value.g += .092 * f; U.uAmbU.value.b += .15 * f; S.uFlash.value.set(-0.4, 0.35, -1, 1.2 * f);
   const l = gfx.lamps.flash; l.power = P.get('light') === '1' ? 60 : 0; l.pos.copy(gfx.camera.position).add(new THREE.Vector3(0.15, -0.2, 0)); gfx.camera.getWorldDirection(l.dir); gfx.lamps.basis(l);
 }
 apply(P);

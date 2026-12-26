@@ -57,7 +57,7 @@ const GEN = [
  float ro=fbm(uv,90,2,3), ch=fbm(uv,5,5,9), lg=fbm(uv+.21,3,4,15); vec3 bl=wor(uv+.012*vec2(ro,ch),ivec2(26),21);
  float dr=fbm2(uv,ivec2(60,3),3,33);
  alb=vec3(.80)*(.80+.26*ch)*(1.-.14*sst(.5,.72,dr)); r=.46+.22*ch; m=0.;
- h=.00022*ro+.0002*ch; f=clamp(lg*.62+ch*.34+sst(.38,.05,bl.x)*step(.55,bl.z)*.30-.02,0.,1.);`,
+ h=.00022*ro+.0002*ch; float fr=fbm(uv,22,4,71); float clu=sst(.50,.68,lg); f=clamp(lg*.50+ch*.26+(fr-.5)*.55*(.25+clu)+.10+sst(.30,.04,bl.x+(fr-.5)*.3)*step(.80,bl.z)*clu*.22,0.,1.);`,
 /* 3 galvanised: zinc spangle */`
  vec3 s=wor(uv+.01*vec2(gn(uv*30.,ivec2(30),1),gn(uv*30.,ivec2(30),2)),ivec2(34),4), s2=wor(uv,ivec2(80),6); float wh=fbm(uv,4,5,7), dr=fbm2(uv,ivec2(70,4),3,8);
  float an=s.z*6.283; float fe=.5+.5*sin((uv.x*cos(an)+uv.y*sin(an))*900.);
@@ -85,14 +85,14 @@ const GEN = [
 /* 7 enamel: orange peel, scuffs, grime in the lows */`
  float op=fbm(uv,85,2,3), g=fbm(uv,6,5,8), sc=sst(.71,.78,fbm2(vec2(uv.x-uv.y*.4,uv.y),ivec2(9,150),2,6)); vec3 ch=wor(uv,ivec2(19),7); float gr=sst(.54,.76,g);
  alb=vec3(.82)*(.9+.14*g); alb*=1.-.38*gr; alb=mix(alb,vec3(.6),sc*.25); r=.21+.12*op+.30*gr+.2*sc; m=0.;
- h=.00015*op-.00012*sc; f=clamp(g*.70+sst(.32,.04,ch.x)*step(.72,ch.z)*.42+.02,0.,1.);`,
+ h=.00015*op-.00012*sc; float fr=fbm(uv,26,3,71); f=clamp(g*.62+(fr-.5)*.5+sst(.26,.03,ch.x+(fr-.5)*.4)*step(.86,ch.z)*.34+.08,0.,1.);`,
 /* 8 profiled siding: trapezoidal ribs along v */`
  float x=fract(uv.x*6.); float rib=sst(.10,.24,x)*sst(.62,.48,x); float mi=sst(.76,.79,x)*sst(.86,.83,x); vec2 sp=vec2((x-.05)/6.,abs(fract(uv.y*2.)-.5)*.5); float sw=sst(.0085,.006,length(sp)); float sm=fbm(uv,4,5,6), dr=fbm2(uv,ivec2(50,3),4,9);
  alb=vec3(.70)*(.78+.34*sm); alb*=1.-.35*sst(.48,.7,dr); alb=mix(alb,vec3(.24),sw); r=.42+.25*sm; m=0.; h=.022*rib+.004*mi+.003*sw+.0004*sm; f=clamp(sm*.6+dr*.32+sw*.4,0.,1.);`,
 /* 9 rubber / cable sheath */`
  float a=fbm(uv,40,3,2), b=fbm(uv,5,4,5); alb=vec3(.028,.028,.030)*(.7+.7*b); alb=mix(alb,vec3(.10,.095,.085),sst(.55,.75,b)*.4); r=.56+.2*a; m=0.; h=.0002*a; f=b;`,
 /* 10 gunite fireproofing: trowelled lumps, blowholes, shrinkage cracks */`
- float a=fbm(uv,7,6,2), b=fbm2(uv,ivec2(8,18),4,13); vec3 bh=wor(uv,ivec2(38),3), c=wor(uv+.05*vec2(a,b),ivec2(3,2),9); float hole=sst(.20,.10,bh.x)*step(.6,bh.z), ck=sst(.02,.0,c.y-c.x);
+ float a=fbm(uv,7,6,2), b=fbm2(uv,ivec2(8,18),4,13); vec3 bh=wor(uv,ivec2(38),3), c=wor(uv+.05*vec2(a,b),ivec2(3,2),9); float hole=sst(.02+.13*bh.z,.0,bh.x)*step(.78,bh.z)*sst(.45,.6,a), ck=sst(.02,.0,c.y-c.x);
  float st=fbm2(uv,ivec2(22,2),4,40);
  alb=mix(vec3(.25,.24,.22),vec3(.40,.385,.35),a); alb*=1.-.4*hole; alb*=1.-.55*ck; alb*=1.-.35*sst(.46,.68,st); alb=mix(alb,vec3(.26,.15,.08),sst(.60,.72,fbm2(uv+.3,ivec2(14,2),4,55))*.5);
  r=.92; m=0.; h=.005*a+.004*b-.003*hole-.0032*ck; f=clamp(a-.4*ck,0.,1.);`,
@@ -100,7 +100,7 @@ const GEN = [
  vec2 g=uv*8.; ivec2 id=ivec2(floor(g)); vec2 q=fract(g)-.5; if(((id.x+id.y)&1)==1) q=vec2(-q.y,q.x); q=mat2(.7071,-.7071,.7071,.7071)*q; float d=length(vec2(max(abs(q.x)-.21,0.),q.y*1.25)); float bar=sst(.125,.055,d); float sm=fbm(uv,5,5,4);
  alb=mix(vec3(.30,.31,.32),vec3(.56,.57,.58),bar*(.45+.6*sm)); r=mix(.62,.33,bar)+.12*sm; m=.75; h=.0017*bar+.0003*sm; f=clamp(.78*sm+.16*(1.-bar),0.,1.);`,
 /* 12 casting: sand-mould skin under thick paint */`
- float a=fbm(uv,28,4,3), b=fbm(uv,5,4,6); vec3 w=wor(uv,ivec2(44),4); alb=vec3(.80)*(.75+.35*b); r=.40+.28*a; m=0.; h=.0010*a+.0005*sst(.5,.1,w.x); f=clamp(b*.62+a*.30+.03,0.,1.);`,
+ float a=fbm(uv,28,4,3), b=fbm(uv,5,4,6); vec3 w=wor(uv,ivec2(44),4); alb=vec3(.80)*(.75+.35*b); r=.40+.28*a; m=0.; h=.0010*a+.0005*sst(.5,.1,w.x); f=clamp(b*.66+(a-.5)*.7+.16,0.,1.);`,
 /* 13 concrete block: courses, struck joints, chipped arrises */`
  vec2 g=uv*vec2(4.,8.); float row=floor(g.y); g.x+=.5*mod(row,2.); ivec2 id=wrap(ivec2(floor(g)),ivec2(4,8)); vec2 q=fract(g); vec2 e=min(q,1.-q)*vec2(.4,.2); float n=fbm(uv,30,4,5); float j=sst(.0045,.0095,min(e.x,e.y)+.003*(n-.5)); float t=h1(id,3); vec3 po=wor(uv,ivec2(110),6);
  alb=mix(vec3(.24,.235,.225),vec3(.36,.345,.32)*(.75+.45*t),j)*(.75+.5*fbm(uv,4,4,8)); alb*=1.-.35*sst(.3,.1,po.x); r=.93; m=0.; h=.0055*j+.0012*n-.0012*sst(.3,.1,po.x); f=clamp(fbm(uv,4,5,8),0.,1.);`,
