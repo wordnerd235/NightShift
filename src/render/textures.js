@@ -75,7 +75,7 @@ const GEN = [
  float buck=fbm2(uv,ivec2(3,5),3,8); vec2 sc=vec2(uv.x*13.,lap-.02); vec2 sd=vec2((fract(sc.x)-.5)/13.*2.,sc.y*1.); float scr=sst(.011,.007,length(sd));
  float scra=sst(.70,.76,fbm2(vec2(uv.x+uv.y*.3,uv.y),ivec2(8,190),2,4))*sst(.5,.7,fbm(uv,4,3,3)); float sm=fbm(uv,6,5,12);
  alb=vec3(.60,.61,.62)*(.80+.3*sm); alb*=1.-.55*edge; alb=mix(alb,vec3(.30),scr*.6);
- r=.33+.28*sm+.12*scra; m=.9; h=.006*den+.0055*buck+.0012*seam-.0011*edge+.0022*scr-.0001*scra; f=clamp(fbm(uv+.3,5,5,40)*.8+.18*edge+.05,0.,1.);`,
+ r=.43+.30*sm+.10*scra; m=.9; h=.006*den+.0055*buck+.0012*seam-.0011*edge+.0022*scr-.0001*scra; f=clamp(fbm(uv+.3,5,5,40)*.8+.18*edge+.05,0.,1.);`,
 /* 6 stainless: circumferential grain, weld with heat tint, tide marks */`
  float br=fbm2(uv,ivec2(6,260),3,3), br2=fbm2(uv,ivec2(3,90),3,13); float v=abs(fract(uv.y+.5)-.5); float we=sst(.009,.006,v), ti=sst(.045,.008,v); float sm=fbm(uv,4,5,8);
  float bead=.5+.5*sin(uv.x*6.2832*130.+3.*sin((uv.y-.5)*300.));

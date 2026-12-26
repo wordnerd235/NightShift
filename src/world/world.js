@@ -5,6 +5,7 @@ import { Signs } from './signs.js';
 import { Equip } from './equipment.js';
 import { buildReactor } from './reactor.js';
 import { buildGround, buildRack, buildSubstation, buildSkyline, buildRoadLights } from './surroundings.js';
+import { buildUnit } from './unit.js';
 import { U } from '../render/shading.js';
 import { LAYER } from '../render/layers.js';
 
@@ -14,7 +15,7 @@ export class World {
     const reg = this.reg = { parts: {}, gauges: {}, spots: {}, frozen: [], part: (fn, cat) => k.part(fn, gfx.mats, cat), freeze: (m) => reg.frozen.push(m) };
     const e = new Equip(k, signs, gfx.lamps, reg); this.drips = []; this.act = []; this.glows = [];
     const w = { k, e, s: signs, reg, steam, drips: this.drips, act: this.act, glows: this.glows, lamps: gfx.lamps };
-    buildGround(w); buildReactor(w); buildRack(w); buildSubstation(w); buildRoadLights(w); buildSkyline(w);
+    buildGround(w); buildReactor(w); buildRack(w); buildSubstation(w); buildUnit(w); buildRoadLights(w); buildSkyline(w);
     for (const m of reg.frozen) k.absorb(m);
     this.meshes = k.build(gfx.scene, gfx.mats); for (const m of Object.values(reg.parts)) gfx.scene.add(m); for (const g of Object.values(reg.gauges)) gfx.scene.add(g.mesh);
     U.tSign.value = signs.texture(gfx.renderer); this.details = this.meshes.filter((m) => m.userData.cat === 'detail');

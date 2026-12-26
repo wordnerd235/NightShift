@@ -6,16 +6,16 @@ import { LIGHT, FLARE } from '../config.js';
 export function buildGround({ k, e }) {
   // ground is split in cells so it culls; uv in world metres
   const g = (m, x0, z0, x1, z1, y = 0, n = 12) => k.as('ground', () => { k.mat(m); for (let x = x0; x < x1 - 0.01; x += n) for (let z = z0; z < z1 - 0.01; z += n) { const a = Math.min(x + n, x1), b = Math.min(z + n, z1); k.quad([x, y, b], [a, y, b], [a, y, z], [x, y, z], [[x, b], [a, b], [a, z], [x, z]]); } });
-  g(M.slab, -26, -18, 28, 5.45); g(M.slab, -26, 5.75, 28, 10); g(M.asphalt, -60, 10, 70, 19); g(M.gravel, -60, 19, 70, 60, 0, 26); g(M.gravel, -60, -60, -26, 10, 0, 26); g(M.gravel, 28, -60, 70, 10, 0, 26); g(M.gravel, -26, -60, 28, -18, 0, 26);
+  g(M.slab, -26, -18, 28, 5.45); g(M.slab, -26, 5.75, 28, 14.5); g(M.asphalt, -60, 14.5, 70, 21); g(M.gravel, -60, 21, 70, 60, 0, 26); for (const [a, b, c, d] of [[-400, -400, 400, -60], [-400, 60, 400, 400], [-400, -60, -60, 60], [70, -60, 400, 60]]) g(M.gravel, a, b, c, d, -0.02, 170); g(M.gravel, -60, -60, -26, 14.5, 0, 26); g(M.gravel, 28, -60, 70, 14.5, 0, 26); g(M.gravel, -26, -60, 28, -18, 0, 26);
   // trench drain with grating cover
   k.mat(M.conc); for (const [z, n] of [[5.45, 1], [5.75, -1]]) k.quad([-26, -0.4, z], [28, -0.4, z], [28, 0, z], [-26, 0, z]); k.mat(M.black, 0); k.quad([-26, -0.32, 5.75], [28, -0.32, 5.75], [28, -0.32, 5.45], [-26, -0.32, 5.45]); for (let x = -26; x < 28; x += 1) k.as('grate', () => { k.mat(M.galvOld); k.quad([x + 0.004, -0.004, 5.745], [x + 0.996, -0.004, 5.745], [x + 0.996, -0.004, 5.455], [x + 0.004, -0.004, 5.455], [[0, x], [0, x + 1], [0.29, x + 1], [0.29, x]]); });
   k.mat(M.galv); for (const z of [5.45, 5.75]) k.box([1, -0.008, z], [54, 0.02, 0.02]);
   // painted lines
   const line = (x0, z0, x1, z1, m, w = 1) => k.as('ground', () => { k.mat(m, w); k.quad([x0, 0.004, z1], [x1, 0.004, z1], [x1, 0.004, z0], [x0, 0.004, z0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]); });
-  const Y = M.rail; line(-8.2, 6.2, 8.6, 6.32, Y); line(-8.2, -6.6, -8.08, 6.2, Y); line(8.48, -6.6, 8.6, 6.2, Y); for (let x = -58; x < 68; x += 5) line(x, 14.42, x + 2.4, 14.55, M.white); line(-60, 10.4, 70, 10.52, M.white); line(-60, 18.5, 70, 18.62, M.white);
+  const Y = M.rail; line(-8.2, 6.2, 8.6, 6.32, Y); line(-8.2, -6.6, -8.08, 6.2, Y); line(8.48, -6.6, 8.6, 6.2, Y); for (let x = -58; x < 68; x += 5) line(x, 17.7, x + 2.4, 17.83, M.white); line(-60, 14.9, 70, 15.02, M.white); line(-60, 20.5, 70, 20.62, M.white);
   for (let i = 0; i < 9; i++) k.as('ground', () => { k.mat(Y); const x = 3.4 + i * 0.42; k.quad([x, 0.004, 5.3], [x + 0.16, 0.004, 5.3], [x + 0.56, 0.004, 4.4], [x + 0.40, 0.004, 4.4], [[x, 5.3], [x + 0.16, 5.3], [x + 0.56, 4.4], [x + 0.4, 4.4]]); });
   // kerb between slab and road, with gaps
-  k.mat(M.conc); for (const [a, b] of [[-26, -10], [-6.5, 2.5], [6, 28]]) k.box([(a + b) / 2, 0.07, 10], [b - a, 0.16, 0.18], 0.03);
+  k.mat(M.conc); for (const [a, b] of [[-26, -10], [-6.5, 2.5], [6, 28]]) k.box([(a + b) / 2, 0.07, 14.5], [b - a, 0.16, 0.18], 0.03);
   k.floor(-60, -60, 70, 60, 0, 'concrete');
 }
 

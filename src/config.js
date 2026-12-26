@@ -120,3 +120,25 @@ export const OUTCOME = {
   shutdownTemp: 88, shutdownBarg: 2.2, // depressured and cooling: ending 2 complete
   forecast: 5400,          // s that the point-of-no-return forecast looks ahead
 };
+
+// ================================================================ WEATHER
+LIGHT.dawnSun = [2.3, 1.15, 0.52];          // low sun under the cloud deck, linear RGB
+LIGHT.dawnAmbient = [0.34, 0.38, 0.47];
+export const STORM = {
+  interval: [9, 26],       // seconds between strikes
+  soundSpeed: 343,         // m/s: thunder arrives this late
+  flash: [2.9, 4.1, 6.4],  // cold key light at full strength
+  reducedAmp: 0.22,        // reduced-flash option: one slow, dim swell instead of flicker
+};
+
+// ================================================================ GAME
+export const GAME = {
+  start: [12.3, 0.1, 11.7], startYaw: 0.72, // in the shelter, facing the reactor
+  eye: 1.68, walk: 2.7, run: 5.3, bob: 0.028,
+  fov: 68, zoomFov: 24,
+  reach: 2.5,              // m
+  flashlight: 46,
+  valveSpin: 0.105,        // share of full travel per second while holding E on a handwheel
+  esdHold: 0.9,            // s to lift the cover and push
+  endingSpeed: 4,          // process speed-up while an ending plays
+};
