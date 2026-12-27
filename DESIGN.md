@@ -143,10 +143,10 @@ next to what the board said, because comparing the two is the puzzle.
 
 Built output is committed in `docs/`, so GitHub Pages can serve it with no CI setup.
 
-## Starting up without hanging the browser
+## Direct3D: starting up and staying up on Windows
 
-On Windows the browser translates every shader to Direct3D, and Microsoft's compiler is slow: the 42 programs took about 52 s on High, one of them 14 s. The first version drew with them straight away, which blocks the browser's graphics process. Chrome kills that process after about 30 s without a response and can then refuse 3D to the page.
+On Windows the browser translates every shader to Direct3D 11. Three things follow from that.
 
-- **Compile first, draw later.** `gfx.compileAll` starts every shader in the background and waits without blocking. Nothing is drawn with a shader that isn't finished, including the ones for the endings.
-- **Loops start at `uZ`**, a uniform that is always 0, so the compiler can't unroll them. The fog and occlusion shader went from 14 s to about 5 s. The picture is unchanged.
-- **Every failure has a way out** (`src/game/start.js`): no 3D, a lost graphics context, or an error all show a screen with a Try again button. After a crash or an unfinished start, the next start uses one quality level lower.
+- **Shadow lookups use `SHTEX` (`textureGrad` with zero gradients), never `textureLod`.** ANGLE turns `textureLod` on a shadow sampler into `SampleCmp`, a gradient instruction. In vertex shaders it doesn't compile, so rain, splashes and steam failed and were recompiled every frame. In pixel shaders it forces every loop to unroll, which took the slowest shader to 14 s and left surfaces black. The program still reports that it linked, so the only sign is a console warning. `test/shaders.test.mjs` guards against it. The picture on Linux is identical either way.
+- **Compile first, draw later.** `gfx.compileAll` starts every shader in the background and waits without blocking. `gfx.settle` waits for the graphics card between heavy steps.
+- **Every failure has a way out** (`src/game/start.js`): a page blocked by the browser, no 3D, a lost graphics context or an error each show what to do, a Try again button, and where the last crash happened. After a crash or an unfinished start, the next start uses one quality level lower.

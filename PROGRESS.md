@@ -42,10 +42,11 @@
 1. Read the benchmark from the RTX 4060 and tune the High preset (fog steps, lamps, flare steps).
 2. Listen on speakers and headphones, then rebalance.
 
-## Windows startup crash (reported by the player)
+## Windows crash (reported by the player, Edge, "Web page caused context loss and was blocked")
 
-The page said "This game needs WebGL 2" and could not be reloaded. Likely cause: shader compiling at startup blocked Chrome's graphics process until it was killed. See DESIGN.md, "Starting up without hanging the browser".
+Cause found by running the game in Windows Chrome 140 (Direct3D 11) under Wine: see DESIGN.md, "Direct3D". A first fix, background compiling alone, was not enough.
 
-- Measured with the real Direct3D shader compiler (Windows ANGLE under Wine): 42 of 42 programs link on Low and High.
-- `node tools/start.mjs` tests background compiling, a lost context, no WebGL, an unfinished start and blocked storage.
-- Not checked: the fix on a real Windows computer with a real GPU.
+- Earlier builds in that setup, High: nearly black picture, Direct3D errors every frame, 79 to 98 s of stalls. The context loss itself did not happen there.
+- Current build: menu in about 9 s, no graphics errors, no compiling after the menu. Checked in play and in the shutdown and loss endings.
+- `node tools/start.mjs` tests background compiling, a lost context, a blocked page, an unfinished start and blocked storage.
+- Not checked: a real Windows computer with a real GPU, and Edge itself.

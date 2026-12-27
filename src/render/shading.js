@@ -29,27 +29,29 @@ float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)
 `;
 
 export const LIGHTS = /* glsl */`
+// Shadow lookup. Not textureLod: on Windows that becomes a gradient instruction in Direct3D, which fails in vertex shaders and forces loops to unroll.
+#define SHTEX(t,p) textureGrad(t,p,vec2(0.),vec2(0.))
 uniform int uLN; uniform vec4 uLP[${MAXL}],uLD[${MAXL}],uLC[${MAXL}],uLS[${MAXL}],uLR[${MAXL}];
 uniform highp sampler2DShadow tLamp; uniform vec2 uAtl;
 uniform vec3 uSunD,uSunC,uFlP,uFlC; uniform mat4 uSunM,uFlM; uniform highp sampler2DShadow tSun; uniform float uSunRes;
 // uLS: tile x, tile y, tile size (0 = no shadow) in atlas uv, 1/tan(half fov)
 vec3 lampUV(int i,vec3 v){ vec3 d=uLD[i].xyz,r=uLR[i].xyz; float z=dot(v,d); if(z<.05) return vec3(-1.); vec2 q=vec2(dot(v,r),dot(v,cross(r,d)))*uLS[i].w/z; if(abs(q.x)>.995||abs(q.y)>.995) return vec3(-1.);
   float f=uLP[i].w,n=${LAMP_NEAR.toFixed(3)}; return vec3(uLS[i].xy+(q*.5+.5)*uLS[i].z,((f+n)-2.*f*n/z)/(f-n)*.5+.5); }
-float lampShadow1(int i,vec3 v){ if(uLS[i].z<=0.) return 1.; vec3 s=lampUV(i,v); if(s.x<0.) return 1.; return textureLod(tLamp,vec3(s.xy,s.z-.00002),0.); }
+float lampShadow1(int i,vec3 v){ if(uLS[i].z<=0.) return 1.; vec3 s=lampUV(i,v); if(s.x<0.) return 1.; return SHTEX(tLamp,vec3(s.xy,s.z-.00002)); }
 float lampShadow(int i,vec3 v,float jit){ if(uLS[i].z<=0.) return 1.; vec3 s=lampUV(i,v); if(s.x<0.) return 1.; vec2 t=1./uAtl; vec2 lo=uLS[i].xy+t*2.,hi=uLS[i].xy+uLS[i].z-t*2.; float a=0.;
   #if SHQ > 1
-  for(int k=0;k<9;k++){ vec2 o=vec2(float(k%3)-1.,float(k/3)-1.)*1.35; a+=textureLod(tLamp,vec3(clamp(s.xy+o*t,lo,hi),s.z-.00002),0.); } return a/9.;
+  for(int k=0;k<9;k++){ vec2 o=vec2(float(k%3)-1.,float(k/3)-1.)*1.35; a+=SHTEX(tLamp,vec3(clamp(s.xy+o*t,lo,hi),s.z-.00002)); } return a/9.;
   #else
-  for(int k=0;k<4;k++){ vec2 o=vec2(float(k&1)-.5,float(k>>1)-.5)*1.5; a+=textureLod(tLamp,vec3(clamp(s.xy+o*t,lo,hi),s.z-.00002),0.); } return a*.25;
+  for(int k=0;k<4;k++){ vec2 o=vec2(float(k&1)-.5,float(k>>1)-.5)*1.5; a+=SHTEX(tLamp,vec3(clamp(s.xy+o*t,lo,hi),s.z-.00002)); } return a*.25;
   #endif
 }
 float cone(int i,vec3 l){ float c=dot(-l,uLD[i].xyz); float k=smoothstep(uLD[i].w,uLC[i].w,c); if(i==0){ float r=acos(clamp(c,-1.,1.))*57.3; k*=.35+.65*smoothstep(13.,6.,r)+.10*cos(r*1.6)*smoothstep(16.,4.,r); } return k; }
 float atten(int i,float d2){ float r=uLP[i].w; float w=1.-d2*d2/(r*r*r*r); return max(w,0.)*max(w,0.)/(d2+.04); }
 // atlas halves: x 0..0.5 lightning, 0.5..1 flare
 float sunSh(vec3 p,float jit){ vec4 q=uSunM*vec4(p,1.); vec3 s=q.xyz*.5+.5; if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.)))) return 1.; float a=0.; vec2 t=vec2(.5,1.)/uSunRes; vec2 b=vec2(clamp(s.x,.002,.998)*.5,s.y);
-  for(int k=0;k<4;k++){ vec2 o=vec2(float(k&1)-.5,float(k>>1)-.5)*1.6; a+=textureLod(tSun,vec3(b+o*t,s.z-.0006),0.); } return a*.25; }
+  for(int k=0;k<4;k++){ vec2 o=vec2(float(k&1)-.5,float(k>>1)-.5)*1.6; a+=SHTEX(tSun,vec3(b+o*t,s.z-.0006)); } return a*.25; }
 float flSh(vec3 p,float jit,float rad){ vec4 q=uFlM*vec4(p,1.); if(q.w<=0.) return 1.; vec3 s=q.xyz/q.w*.5+.5; if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.)))) return 1.; float a=0.; vec2 t=vec2(.5,1.)/uSunRes*rad; vec2 b=vec2(clamp(s.x,.004,.996)*.5+.5,s.y);
-  for(int k=0;k<8;k++){ float fk=float(k)+.5; float r=sqrt(fk/8.),th=fk*2.39996+jit*6.283; vec2 c=b+vec2(cos(th),sin(th))*r*t; c.x=max(c.x,.501); a+=textureLod(tSun,vec3(c,s.z-.00012),0.); } return a*.125; }
+  for(int k=0;k<8;k++){ float fk=float(k)+.5; float r=sqrt(fk/8.),th=fk*2.39996+jit*6.283; vec2 c=b+vec2(cos(th),sin(th))*r*t; c.x=max(c.x,.501); a+=SHTEX(tSun,vec3(c,s.z-.00012)); } return a*.125; }
 `;
 
 export const RAINMAP = /* glsl */`

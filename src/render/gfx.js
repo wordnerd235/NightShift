@@ -46,6 +46,8 @@ export class Gfx {
     if (this.parallel) { this._link(all, geo); for (;;) { done = 0; for (const m of all) if (prog(m)?.isReady() !== false) done++; progress(done, n); if (done === n || stopped()) return; await tick(50); } }
     for (const m of all) { if (stopped()) return; this._link([m], geo); const p = prog(m); if (p) gl.getProgramParameter(p.program, gl.LINK_STATUS); progress(++done, n); await tick(0); }
   }
+  // Wait until the graphics card has finished what it was given, so that no single batch of work gets long enough to trip a timeout.
+  async settle(tick) { const gl = this.renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush(); for (let i = 0; i < 600; i++) { const s = gl.clientWaitSync(f, 0, 0); if (s !== gl.TIMEOUT_EXPIRED) break; await tick(10); } gl.deleteSync(f); }
   async makeTextures(tick) { const r = this.renderer, t = await makeTextures(r, this.texMats, this.q.tex, Math.min(this.q.aniso, r.capabilities.getMaxAnisotropy()), tick); U.tA.value = t.A; U.tB.value = t.B; U.tN.value = t.noise; U.t3.value = t.noise3; }
   _sun() {
     const S = this.q.sun; U.uSunRes.value = S;
