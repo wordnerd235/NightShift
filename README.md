@@ -73,6 +73,7 @@ These need Playwright with Chromium.
 | `tools/cine.mjs` | Frames from the ending sequences |
 | `tools/play.mjs` | Plays full shifts with real key and mouse events and checks ending, report and console |
 | `tools/ui.mjs` | Serves `docs/` under a sub-path like GitHub Pages and checks menu, HUD, pause and benchmark |
+| `node tools/start.mjs` | Startup and crash recovery checks |
 | `tools/audio.mjs` | Renders the sound offline and measures level and clipping |
 
 Design decisions and the safety logic are in [DESIGN.md](DESIGN.md). Status is in [PROGRESS.md](PROGRESS.md).

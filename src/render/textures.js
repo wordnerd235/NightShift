@@ -14,6 +14,7 @@ export const LAYER_PARAMS = [
 ];
 
 const NOISE = /* glsl */`
+uniform int uZ; // always 0, keeps the Direct3D compiler from unrolling loops
 uint hsh(uvec3 q){ q=q*uvec3(1597334673u,3812015801u,2798796415u); uint n=(q.x^q.y^q.z)*1597334673u; n^=n>>15; n*=2654435761u; return n^(n>>13); }
 float h1(ivec2 p,int s){ return float(hsh(uvec3(p,s))&0xffffffu)/16777215.; }
 vec2 h2(ivec2 p,int s){ return vec2(h1(p,s),h1(p,s+911)); }
@@ -24,8 +25,8 @@ float vn(vec2 p,ivec2 per,int s){ ivec2 i=ivec2(floor(p)); vec2 f=fract(p); f=f*
 float gn(vec2 p,ivec2 per,int s){ ivec2 i=ivec2(floor(p)); vec2 f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.); float r[4];
   for(int k=0;k<4;k++){ ivec2 o=ivec2(k&1,k>>1); float a=6.2831853*h1(wrap(i+o,per),s); r[k]=dot(vec2(cos(a),sin(a)),f-vec2(o)); }
   return mix(mix(r[0],r[1],u.x),mix(r[2],r[3],u.x),u.y)*.7+.5; }
-float fbm(vec2 uv,int f,int o,int s){ float a=.5,r=0.,n=0.; for(int k=0;k<o;k++){ r+=a*gn(uv*float(f),ivec2(f),s+k*17); n+=a; a*=.5; f*=2; } return r/n; }
-float fbm2(vec2 uv,ivec2 f,int o,int s){ float a=.5,r=0.,n=0.; for(int k=0;k<o;k++){ r+=a*gn(uv*vec2(f),f,s+k*17); n+=a; a*=.5; f*=2; } return r/n; }
+float fbm(vec2 uv,int f,int o,int s){ float a=.5,r=0.,n=0.; for(int k=uZ;k<o;k++){ r+=a*gn(uv*float(f),ivec2(f),s+k*17); n+=a; a*=.5; f*=2; } return r/n; }
+float fbm2(vec2 uv,ivec2 f,int o,int s){ float a=.5,r=0.,n=0.; for(int k=uZ;k<o;k++){ r+=a*gn(uv*vec2(f),f,s+k*17); n+=a; a*=.5; f*=2; } return r/n; }
 vec3 wor(vec2 uv,ivec2 f,int s){ vec2 p=uv*vec2(f); ivec2 i=ivec2(floor(p)); vec2 q=fract(p); float a=9.,b=9.,id=0.;
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ ivec2 o=ivec2(x,y),c=wrap(i+o,f); vec2 d=vec2(o)+h2(c,s)-q; float l=dot(d,d); if(l<a){b=a;a=l;id=h1(c,s+77);} else if(l<b)b=l; }
   return vec3(sqrt(a),sqrt(b),id); }
@@ -117,19 +118,27 @@ const VS = `out vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1
 function layerMaterial(i) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
-    uniforms: { uPass: { value: 0 }, uTexel: { value: 1 / 1024 } },
+    uniforms: { uZ: { value: 0 }, uPass: { value: 0 }, uTexel: { value: 1 / 1024 } },
     vertexShader: VS,
     fragmentShader: `${NOISE} in vec2 vUv; out vec4 o; uniform int uPass; uniform float uTexel;
 void gen(vec2 uv,out vec3 alb,out float h,out float r,out float m,out float f){ alb=vec3(.5);h=0.;r=.5;m=0.;f=.5; ${GEN[i]} }
-void main(){ vec3 a;float h,r,m,f; gen(vUv,a,h,r,m,f);
+void main(){ vec3 a=vec3(0.);float h=0.,r=0.,m=0.,f=0.,hx=0.,hy=0.;
+ // one gen() call in a loop, not three calls: the compiler inlines every call
+ for(int n=uZ;n<3;n++){ vec3 t;float th,tr,tm,tf; gen(vUv+(n==1?vec2(uTexel,0.):n==2?vec2(0.,uTexel):vec2(0.)),t,th,tr,tm,tf); if(n==0){ a=t;h=th;r=tr;m=tm;f=tf; if(uPass==0) break; } else if(n==1) hx=th; else hy=th; }
  if(uPass==0){ o=vec4(sqrt(clamp(a,0.,1.)),f); return; }
- vec3 t;float hx,hy,d1,d2,d3; gen(vUv+vec2(uTexel,0.),t,hx,d1,d2,d3); gen(vUv+vec2(0.,uTexel),t,hy,d1,d2,d3);
  float s=uTexel*${LAYER_PARAMS[i][0].toFixed(2)}; vec2 g=vec2(hx-h,hy-h)/s; vec3 n=normalize(vec3(-g,1.));
  o=vec4(n.xy*.5+.5,clamp(r,.04,1.),m); }`,
   });
 }
 
-export function makeTextures(renderer, size, aniso) {
+// The generator materials, so that they can be compiled in the background before they are drawn.
+export function textureMaterials() {
+  const nm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { uZ: { value: 0 } }, vertexShader: VS,
+    fragmentShader: `${NOISE} in vec2 vUv; out vec4 o; void main(){ vec2 u=vUv; float a=fbm(u,4,6,1),b=fbm(u,16,5,40); vec3 w=wor(u+.02*vec2(a,b),ivec2(16),3); float s=fbm2(u,ivec2(64,4),4,9)*.65+fbm2(u,ivec2(140,5),2,19)*.35; o=vec4(clamp((a-.5)*1.7+.5,0.,1.),clamp((b-.5)*1.8+.5,0.,1.),clamp(w.y-w.x,0.,1.),clamp((s-.5)*2.+.5,0.,1.)); }` });
+  return [...Array.from({ length: LAYERS }, (_, i) => layerMaterial(i)), nm];
+}
+
+export async function makeTextures(renderer, mats, size, aniso, tick) {
   const mk = () => {
     const rt = new THREE.WebGLArrayRenderTarget(size, size, LAYERS, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso });
     rt.texture.generateMipmaps = false;
@@ -139,18 +148,17 @@ export function makeTextures(renderer, size, aniso) {
   const scene = new THREE.Scene(), cam = new THREE.Camera();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
   for (let i = 0; i < LAYERS; i++) {
-    const m = layerMaterial(i); m.uniforms.uTexel.value = 1 / size; quad.material = m;
+    const m = mats[i]; m.uniforms.uTexel.value = 1 / size; quad.material = m;
     for (const [p, rt] of [[0, A], [1, B]]) {
       m.uniforms.uPass.value = p;
       rt.texture.generateMipmaps = i === LAYERS - 1; // build mips once, after the last layer
       renderer.setRenderTarget(rt, i); renderer.render(scene, cam);
     }
-    m.dispose();
+    m.dispose(); await tick();
   }
   // shared 2D noise: r = soft fbm, g = sharp fbm, b = cells, a = vertical streaks
   const N = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
-  const nm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: VS,
-    fragmentShader: `${NOISE} in vec2 vUv; out vec4 o; void main(){ vec2 u=vUv; float a=fbm(u,4,6,1),b=fbm(u,16,5,40); vec3 w=wor(u+.02*vec2(a,b),ivec2(16),3); float s=fbm2(u,ivec2(64,4),4,9)*.65+fbm2(u,ivec2(140,5),2,19)*.35; o=vec4(clamp((a-.5)*1.7+.5,0.,1.),clamp((b-.5)*1.8+.5,0.,1.),clamp(w.y-w.x,0.,1.),clamp((s-.5)*2.+.5,0.,1.)); }` });
+  const nm = mats[LAYERS];
   quad.material = nm; renderer.setRenderTarget(N); renderer.render(scene, cam); nm.dispose();
   renderer.setRenderTarget(null);
   return { A: A.texture, B: B.texture, noise: N.texture, noise3: make3D() };

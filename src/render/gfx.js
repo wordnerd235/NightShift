@@ -1,8 +1,8 @@
 // Renderer and frame graph:
 //   planar reflection -> HDR scene (MSAA) -> half-res fog + AO -> combine -> particles/flame -> bloom -> grade -> FXAA/upscale
 import * as THREE from 'three';
-import { U, COMMON, LIGHTS, MAXL, uberMaterial, preMat } from './shading.js';
-import { makeTextures } from './textures.js';
+import { U, COMMON, LIGHTS, MAXL, uberMaterial, preMat, depthMat, gratingDepthMat } from './shading.js';
+import { makeTextures, textureMaterials } from './textures.js';
 import { Lamps, drawDepth } from './lamps.js';
 import { LAYER } from './layers.js';
 import { GFX } from '../config.js';
@@ -14,9 +14,9 @@ float linZ(float d){ return uProj.x*uProj.y/(uProj.y-d*(uProj.y-uProj.x)); }
 vec3 vpos(vec2 uv,float z){ return vec3((uv*2.-1.)*uProj.zw*z,-z); }\n`;
 
 export class Gfx {
-  constructor(canvas, qName) {
+  constructor(canvas, qName, context) {
     this.q = { ...GFX.quality[qName] }; this.qName = qName; { const o = new URLSearchParams(location.search); for (const k of Object.keys(this.q)) if (o.has('q.' + k)) this.q[k] = +o.get('q.' + k); }
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, preserveDrawingBuffer: /[?&]shot/.test(location.search), powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: false, stencil: false, depth: false, preserveDrawingBuffer: /[?&]shot/.test(location.search), powerPreference: 'high-performance' });
     r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.setPixelRatio(1);
     const gl = r.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpu = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
@@ -25,8 +25,7 @@ export class Gfx {
     this.camera = new THREE.PerspectiveCamera(GFX.fov, 16 / 9, 0.07, 1500);
     this.camera.layers.enable(LAYER.GROUND); this.camera.layers.enable(LAYER.DETAIL); this.camera.layers.enable(LAYER.GRATE); this.camera.layers.enable(LAYER.SKY); this.camera.layers.enable(LAYER.ROOFGLASS);
     this.reflCam = new THREE.PerspectiveCamera(); this.reflCam.layers.set(LAYER.MAIN); this.reflCam.layers.enable(LAYER.GRATE); this.reflCam.layers.enable(LAYER.SKY); this.reflCam.layers.enable(LAYER.GLOW); this.reflCam.layers.enable(LAYER.ROOFGLASS);
-    const aniso = Math.min(this.q.aniso, r.capabilities.getMaxAnisotropy());
-    const t = makeTextures(r, this.q.tex, aniso); U.tA.value = t.A; U.tB.value = t.B; U.tN.value = t.noise; U.t3.value = t.noise3;
+    this.texMats = textureMaterials();
     this.lamps = new Lamps(this.q.shadowTile);
     // materials used by the world
     const sq = { shadowTaps: this.q.shadowTaps };
@@ -34,7 +33,20 @@ export class Gfx {
     this.grade = { exposure: 1, flash: 0, warm: 0, fade: 1, sat: 1, dawn: 0 };
     this.scale = 1; this.prepass = !/[?&]prepass=0/.test(location.search); this.frame = 0;
     this._sun(); this._post(); this.resize();
+    this.parallel = !!gl.getExtension('KHR_parallel_shader_compile'); if (this.parallel) this._link(this._own()); // workers compile while the unit is being built
   }
+  _own() { return [...this.texMats, ...Object.values(this.mats), preMat, depthMat, gratingDepthMat, this.mHalf, this.mBlur, this.mComb, this.mDown, this.mUp, this.mGrade, this.mFinal]; }
+  _link(mats, geo) { const s = new THREE.Scene(); for (const m of mats) s.add(new THREE.Mesh(geo?.get(m) ?? this.quad.geometry, m)); this.renderer.setRenderTarget(this.rtS); this.renderer.compile(s, this.camera); this.renderer.setRenderTarget(null); }
+  // Compile every shader before the first one is used. Drawing with an unfinished shader blocks the browser's graphics process,
+  // and on Windows, where Direct3D shaders compile slowly, a block of about 30 s makes Chrome kill that process.
+  async compileAll(progress, tick, stopped) {
+    const all = new Set(this._own()), geo = new Map(); // a mesh without normals gets a different shader variant, so use the real shapes
+    for (const s of [this.scene, this.fx]) s.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (!all.has(m)) { all.add(m); geo.set(m, o.geometry); } }); });
+    const gl = this.renderer.getContext(), prog = (m) => this.renderer.properties.get(m).currentProgram, n = all.size; let done = 0;
+    if (this.parallel) { this._link(all, geo); for (;;) { done = 0; for (const m of all) if (prog(m)?.isReady() !== false) done++; progress(done, n); if (done === n || stopped()) return; await tick(50); } }
+    for (const m of all) { if (stopped()) return; this._link([m], geo); const p = prog(m); if (p) gl.getProgramParameter(p.program, gl.LINK_STATUS); progress(++done, n); await tick(0); }
+  }
+  async makeTextures(tick) { const r = this.renderer, t = await makeTextures(r, this.texMats, this.q.tex, Math.min(this.q.aniso, r.capabilities.getMaxAnisotropy()), tick); U.tA.value = t.A; U.tB.value = t.B; U.tN.value = t.noise; U.t3.value = t.noise3; }
   _sun() {
     const S = this.q.sun; U.uSunRes.value = S;
     const mk = (w, h, cmp) => { const rt = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rt.texture.generateMipmaps = false; const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); if (cmp) { d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; } else d.minFilter = d.magFilter = THREE.NearestFilter; rt.depthTexture = d; return rt; };
@@ -71,24 +83,24 @@ export class Gfx {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
     const P = this.pu = { tDepth: { value: null }, uProj: { value: new THREE.Vector4() }, tColor: { value: null }, tHalf: { value: null }, uCamM: { value: new THREE.Matrix4() }, uHalf: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uDirB: { value: new THREE.Vector2() } };
     const vol = this.q.fogSteps;
-    this.mHalf = fs({ ...U, ...P }, `${COMMON} ${DEPTH} uniform mat4 uCamM; uniform vec3 uCam; uniform float uTime,uFrame; uniform vec4 uFog; uniform vec2 uHalf; uniform highp sampler3D t3;
+    this.mHalf = fs({ ...U, ...P }, `${COMMON} ${DEPTH} uniform int uZ; uniform mat4 uCamM; uniform vec3 uCam; uniform float uTime,uFrame; uniform vec4 uFog; uniform vec2 uHalf; uniform highp sampler3D t3;
 ${LIGHTS}
 void main(){ float d=textureLod(tDepth,vUv,0.).r; float z=linZ(d); vec3 vp=vpos(vUv,z); float jit=ign(gl_FragCoord.xy+5.588*mod(uFrame,8.)); float ao=1.;
 #if AOS > 0
  if(d<1.&&z<60.){ vec2 px=1./uHalf; float zl=linZ(textureLod(tDepth,vUv-vec2(px.x,0.),0.).r),zr=linZ(textureLod(tDepth,vUv+vec2(px.x,0.),0.).r),zd=linZ(textureLod(tDepth,vUv-vec2(0.,px.y),0.).r),zu=linZ(textureLod(tDepth,vUv+vec2(0.,px.y),0.).r);
   vec3 dx=abs(zl-z)<abs(zr-z)?vp-vpos(vUv-vec2(px.x,0.),zl):vpos(vUv+vec2(px.x,0.),zr)-vp; vec3 dy=abs(zd-z)<abs(zu-z)?vp-vpos(vUv-vec2(0.,px.y),zd):vpos(vUv+vec2(0.,px.y),zu)-vp; vec3 n=normalize(cross(dx,dy));
   float R=.75; float sr=min(R/(z*uProj.w)*.5,.22); float s=0.; float jj=ign(gl_FragCoord.xy)*6.2832;
-  for(int i=0;i<AOS;i++){ float a=(float(i)+.5)/float(AOS); float th=jj+float(i)*2.39996; vec2 su=vUv+vec2(cos(th)*uProj.w/uProj.z,sin(th))*sr*a; float sz=linZ(textureLod(tDepth,su,0.).r); vec3 v=vpos(su,sz)-vp; float vv=dot(v,v),vn=dot(v,n)-.012-.0025*z; float f=max(R*R-vv,0.)/(R*R); s+=f*f*max(vn,0.)/(sqrt(vv)*.35+vv+.02)*.32; }
+  for(int i=uZ;i<AOS;i++){ float a=(float(i)+.5)/float(AOS); float th=jj+float(i)*2.39996; vec2 su=vUv+vec2(cos(th)*uProj.w/uProj.z,sin(th))*sr*a; float sz=linZ(textureLod(tDepth,su,0.).r); vec3 v=vpos(su,sz)-vp; float vv=dot(v,v),vn=dot(v,n)-.012-.0025*z; float f=max(R*R-vv,0.)/(R*R); s+=f*f*max(vn,0.)/(sqrt(vv)*.35+vv+.02)*.32; }
   ao=clamp(1.-2.3*s/float(AOS)*2.2,0.,1.); ao=mix(ao,1.,smoothstep(35.,60.,z)); }
 #endif
  vec3 rd=normalize((uCamM*vec4(vpos(vUv,1.),0.)).xyz); float tmax=min(length(vp),110.); vec3 L=vec3(0.);
 #if VST > 0
- for(int i=0;i<${MAXL};i++){ if(i>=uLN) break; vec3 c=uLP[i].xyz-uCam; float b=dot(c,rd); float D2=max(dot(c,c)-b*b,0.); float r=uLP[i].w*.8; if(D2>r*r) continue; float h=sqrt(r*r-D2); float t0=max(b-h,.05),t1=min(b+h,tmax); if(t1<=t0) continue;
+ for(int i=0;i<uLN;i++){ vec3 c=uLP[i].xyz-uCam; float b=dot(c,rd); float D2=max(dot(c,c)-b*b,0.); float r=uLP[i].w*.8; if(D2>r*r) continue; float h=sqrt(r*r-D2); float t0=max(b-h,.05),t1=min(b+h,tmax); if(t1<=t0) continue;
   float D=sqrt(D2)+.05; float A=atan((t0-b)/D),B=atan((t1-b)/D); float acc=0.;
-  for(int j=0;j<VST;j++){ float xi=(float(j)+jit)/float(VST); float t=clamp(b+D*tan(mix(A,B,xi)),t0,t1); vec3 p=uCam+rd*t; vec3 v=p-uLP[i].xyz; float dl=length(v); float cn=cone(i,-v/dl); if(cn<=0.) continue; float w=1.-dl/uLP[i].w; float dn=.35+1.3*textureLod(t3,p*vec3(.085,.12,.085)+uTime*vec3(.012,-.004,.008),0.).r; acc+=cn*lampShadow1(i,v)*w*w*dn*exp(-uFog.x*(t+dl)); }
+  for(int j=uZ;j<VST;j++){ float xi=(float(j)+jit)/float(VST); float t=clamp(b+D*tan(mix(A,B,xi)),t0,t1); vec3 p=uCam+rd*t; vec3 v=p-uLP[i].xyz; float dl=length(v); float cn=cone(i,-v/dl); if(cn<=0.) continue; float w=1.-dl/uLP[i].w; float dn=.35+1.3*textureLod(t3,p*vec3(.085,.12,.085)+uTime*vec3(.012,-.004,.008),0.).r; acc+=cn*lampShadow1(i,v)*w*w*dn*exp(-uFog.x*(t+dl)); }
   L+=uLC[i].rgb*acc*(B-A)/D/float(VST)*(i==0?.28:1.); }
  L*=uFog.y*.0796;
- if(uFlC.r>.001){ float acc=0.; for(int j=0;j<10;j++){ float xi=(float(j)+jit)/10.; float t=xi*xi*min(tmax,70.); vec3 p=uCam+rd*t; acc+=flSh(p,jit,2.)*exp(-uFog.x*t)*2.*xi*min(tmax,70.)*.1; } float mu=dot(rd,normalize(uFlP-uCam)); L+=uFlC*acc*uFog.y*(.0007+.0052*pow(max(mu,0.),12.)); }
+ if(uFlC.r>.001){ float acc=0.; for(int j=uZ;j<10;j++){ float xi=(float(j)+jit)/10.; float t=xi*xi*min(tmax,70.); vec3 p=uCam+rd*t; acc+=flSh(p,jit,2.)*exp(-uFog.x*t)*2.*xi*min(tmax,70.)*.1; } float mu=dot(rd,normalize(uFlP-uCam)); L+=uFlC*acc*uFog.y*(.0007+.0052*pow(max(mu,0.),12.)); }
  if(uSunC.r+uSunC.b>.001) L+=uSunC*(1.-exp(-tmax*.02))*uFog.y*mix(.35,.9*pow(max(dot(rd,uSunD),0.),4.)+.05,step(uSunC.b,uSunC.r));
 #endif
  o=vec4(min(L,vec3(60.)),ao); }`, { AOS: this.q.ao, VST: vol, SHQ: 1 });

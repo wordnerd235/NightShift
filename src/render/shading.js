@@ -9,6 +9,7 @@ const u = (value) => ({ value });
 
 // One object shared by reference between all materials.
 export const U = {
+  uZ: u(0), // always 0. A loop that starts at uZ cannot be unrolled by the Direct3D compiler, which otherwise takes many seconds
   uTime: u(0), uRain: u(1), uWet: u(1), uCam: u(new THREE.Vector3()), uRes: u(new THREE.Vector2(1, 1)), uFrame: u(0),
   tA: u(null), tB: u(null), tN: u(null), t3: u(null), tEnv: u(null), tSign: u(null),
   uLN: u(0), uLP: u(v4s(MAXL)), uLD: u(v4s(MAXL)), uLC: u(v4s(MAXL)), uLS: u(v4s(MAXL)), uLR: u(v4s(MAXL)), tLamp: u(null), uAtl: u(new THREE.Vector2(4096, 4096)),
@@ -152,7 +153,7 @@ void main(){
   float al=max(rough*rough,.0016); float k=(rough+1.)*(rough+1.)*.125;
   vec3 dif=vec3(0.),spc=vec3(0.),bnc=vec3(0.); vec3 Pb=vP+Ng*(.012+.0022*dist);
   int NL=uLN; 
-  for(int i=0;i<${MAXL};i++){ if(i>=NL) break; vec3 lv=uLP[i].xyz-vP; float d2=dot(lv,lv); float rg=uLP[i].w; if(d2>rg*rg) continue; float d=sqrt(d2); vec3 l=lv/d; float at=atten(i,d2); vec3 E=uLC[i].rgb*at;
+  for(int i=0;i<NL;i++){ vec3 lv=uLP[i].xyz-vP; float d2=dot(lv,lv); float rg=uLP[i].w; if(d2>rg*rg) continue; float d=sqrt(d2); vec3 l=lv/d; float at=atten(i,d2); vec3 E=uLC[i].rgb*at;
     if(i>0) bnc+=min(uLC[i].rgb,vec3(260.,150.,120.))*.0034*max(1.-d/rg,0.)*(.62-.38*N.y)/(1.+d2*.03);
     if(dot(N,l)<=0.) continue; float c=cone(i,l); if(c<=0.) continue;
     float s=lampShadow(i,Pb-uLP[i].xyz,jit); if(s<=0.) continue; float aw=clamp(al+.055/d,0.,1.); ggx(N,V,l,aw*aw,k,NV,E*c*s,dif,spc); }

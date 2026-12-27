@@ -1,6 +1,6 @@
 // Sky, rain, splashes, steam and lightning bolts.
 import * as THREE from 'three';
-import { U, COMMON, LIGHTS, RAINMAP, MAXL } from './shading.js';
+import { U, COMMON, LIGHTS, RAINMAP } from './shading.js';
 import { LAYER } from './layers.js';
 
 export const S = { uFlash: { value: new THREE.Vector4(0, 0.2, -1, 0) }, uDawn: { value: 0 }, uCover: { value: 1 }, uGlow: { value: 1 }, uSteam: { value: 1 }, uBoom: { value: new THREE.Vector4(0, 20, 0, 0) } };
@@ -36,7 +36,7 @@ export function makeSky(scene, q) {
 const FXV = `${COMMON} ${LIGHTS} ${RAINMAP}
 uniform float uTime; uniform vec3 uAmbU,uAmbD;
 // light arriving at a small particle, with forward scattering toward the eye
-vec3 partLight(vec3 p,float fwd){ vec3 L=(uAmbU+uAmbD)*1.4; vec3 V=normalize(cameraPosition-p); for(int i=0;i<${MAXL};i++){ if(i>=uLN) break; vec3 v=p-uLP[i].xyz; float d2=dot(v,v); if(d2>uLP[i].w*uLP[i].w) continue; vec3 l=-v/sqrt(d2); float c=cone(i,l); if(c<=0.) continue; float ph=mix(1.,.35+2.6*pow(max(-dot(l,V),0.),5.),fwd); L+=uLC[i].rgb*atten(i,d2+.35)*c*lampShadow1(i,v)*ph; }
+vec3 partLight(vec3 p,float fwd){ vec3 L=(uAmbU+uAmbD)*1.4; vec3 V=normalize(cameraPosition-p); for(int i=0;i<uLN;i++){ vec3 v=p-uLP[i].xyz; float d2=dot(v,v); if(d2>uLP[i].w*uLP[i].w) continue; vec3 l=-v/sqrt(d2); float c=cone(i,l); if(c<=0.) continue; float ph=mix(1.,.35+2.6*pow(max(-dot(l,V),0.),5.),fwd); L+=uLC[i].rgb*atten(i,d2+.35)*c*lampShadow1(i,v)*ph; }
  if(uSunC.b>.001) L+=uSunC*.42; if(uFlC.r>.001){ vec3 l=normalize(uFlP-p); L+=uFlC*(.05+1.1*fwd*pow(max(-dot(l,V),0.),10.))*flSh(p,0.,1.); } return L; }`;
 const DTEST = 'uniform highp sampler2D tDepth; uniform vec2 uFull; uniform vec4 uProj; float linZ(float d){ return uProj.x*uProj.y/(uProj.y-d*(uProj.y-uProj.x)); }';
 

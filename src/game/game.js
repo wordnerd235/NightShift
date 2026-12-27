@@ -1,5 +1,6 @@
 // Runs a shift: ties the simulation to the world, the radio, the endings and the report.
 import * as THREE from 'three';
+import { get, put } from './store.js';
 import { U } from '../render/shading.js';
 import { S } from '../render/atmos.js';
 import { Storm } from '../render/storm.js';
@@ -25,8 +26,8 @@ export class Game {
     this.boomLamp = gfx.lamps.add({ pos: [1, 13, 1], dir: [0, -1, 0], color: [1, 0.42, 0.10], power: 0, range: 95, outer: 89, inner: 80, shadow: false, name: 'boom' });
     for (const l of gfx.lamps.list) l.base = l.level; this.newShift(); this.inter = new Interact(world, this); this._keys();
   }
-  loadSettings() { let s = {}; try { s = JSON.parse(localStorage.getItem('nightshift') || '{}'); } catch { /* private mode */ } return { q: this.gfx.qName, res: 0, vol: 0.8, sens: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, fps: false, ...s, q: this.gfx.qName }; }
-  change(k, v) { this.set[k] = v; try { localStorage.setItem('nightshift', JSON.stringify(this.set)); } catch { /* private mode */ } if (k === 'q') { if (self !== top) { location.reload(); return; } const u = new URL(location.href); u.searchParams.set('q', v); location.href = u; return; } if (k === 'res') { this.gfx.capH = v || null; this.gfx.scale = 1; this.gfx.resize(); } if (k === 'vol') this.sound.setVolume(v); if (k === 'sens') this.player.sens = v; if (k === 'reduced') this.storm.reduced = v; }
+  loadSettings() { const s = get('nightshift') || {}; return { q: this.gfx.qName, res: 0, vol: 0.8, sens: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, fps: false, ...s, q: this.gfx.qName }; }
+  change(k, v) { this.set[k] = v; put('nightshift', this.set); if (k === 'q') { if (self !== top) { location.reload(); return; } const u = new URL(location.href); u.searchParams.set('q', v); location.href = u; return; } if (k === 'res') { this.gfx.capH = v || null; this.gfx.scale = 1; this.gfx.resize(); } if (k === 'vol') this.sound.setVolume(v); if (k === 'sens') this.player.sens = v; if (k === 'reduced') this.storm.reduced = v; }
 
   newShift(cause) {
     const P = this.P, seed = P.get('seed'); let c = cause ?? P.get('cause'); if (!CAUSES[c]) { let r = Math.random(); if (seed !== null) { r = Math.abs(Math.sin(+seed * 12.9898) * 43758.5453) % 1; } c = pickCause(r); if (seed === null && c === this.lastCause && Math.random() < 0.6) c = pickCause(); } this.lastCause = c;

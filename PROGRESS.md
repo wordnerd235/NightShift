@@ -41,3 +41,11 @@
 ## Next, if work continues
 1. Read the benchmark from the RTX 4060 and tune the High preset (fog steps, lamps, flare steps).
 2. Listen on speakers and headphones, then rebalance.
+
+## Windows startup crash (reported by the player)
+
+The page said "This game needs WebGL 2" and could not be reloaded. Likely cause: shader compiling at startup blocked Chrome's graphics process until it was killed. See DESIGN.md, "Starting up without hanging the browser".
+
+- Measured with the real Direct3D shader compiler (Windows ANGLE under Wine): 42 of 42 programs link on Low and High.
+- `node tools/start.mjs` tests background compiling, a lost context, no WebGL, an unfinished start and blocked storage.
+- Not checked: the fix on a real Windows computer with a real GPU.
