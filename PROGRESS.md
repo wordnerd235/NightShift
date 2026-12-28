@@ -24,7 +24,6 @@
 | valve, pump, transmitter | Cooling restored |
 | esd (HS-200B at grade), deck (HS-200C on the reactor deck) | Shutdown |
 | loss (run to the muster gate) | Loss of containment |
-
 | novice (hears the briefing, opens the P&ID, then only follows the task line) | Cooling restored |
 | edge (runs at each side of the unit) | Stopped with a message |
 
@@ -33,6 +32,12 @@
 - Lamp shadows were read from the wrong part of the shadow map since milestone 2, which drew dark bands and odd shapes on walls and columns. Fixed and tested.
 - The player stays inside the unit until the evacuation. Chain barriers show where it ends.
 - Briefing, task line with marker, interactive P&ID, plain-language radio, readings and report.
+
+## Round 3: player feedback
+- The steel plate round the reactor had no floor. It has one now, and `test/footing.test.js` walks the deck to keep it that way.
+- P-205A/B and P-210 are rebuilt as closed machines: scroll casing, bearing housing, full coupling guard, finned motor. A hand's width of shaft still shows, so a running pump can be told from a stopped one.
+- `node tools/fit.mjs` replaces the old 5 cm contact test with an exact one (4 mm, triangle to triangle). It also lists ends that stop short, parts that run through each other, and places where the ground you see is not the ground you stand on. Loose groups went from 133 to none, falls from 16 to none.
+- `node tools/look-over.mjs` takes evenly lit inspection photos. That is how the overlaps were found.
 
 ## Not checked
 - **No GPU was available.** Every screenshot came from software rendering. The picture should match, but
