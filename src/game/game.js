@@ -105,7 +105,7 @@ export class Game {
   // ------------------------------------------------------------ endings
   playEnding(kind) {
     this.end = kind; const s = this.shift; if (!s.outcome) s.outcome = null; this.endT = s.p.t; const shots = SHOTS[kind].map((x) => ({ ...x })); this.state = 'cine'; this.player.enabled = false; this.hud.root.dataset.cine = kind; this.hud.setPrompt(null); this.hud.setTask(null); this.hud.setEdge(false); this.radioOn = false; this.hud.showRadio(null); this.torch = false; this.hud.skip.hidden = false; this.hud.skip.textContent = 'Space to skip';
-    const total = shots.reduce((a, x) => a + x.d, 0); this.cine = { shots, i: -1, t: 0, total, el: 0, k: 0, t0: this.t, sim: kind !== 'restored' }; if (kind === 'loss') { this.dist = Math.hypot(this.player.pos.x, this.player.pos.z); s.note('action', this.muster ? 'The field operator was at the muster gate, unhurt.' : `The field operator was ${Math.round(this.dist)} m from the reactor, still short of the muster gate.`); this.black = 1.1; }
+    const total = shots.reduce((a, x) => a + x.d, 0); this.cine = { shots, i: -1, t: 0, total, el: 0, k: 0, t0: this.t, sim: kind !== 'restored' }; if (kind === 'loss') { this.dist = Math.hypot(this.player.pos.x, this.player.pos.z); s.note('board', this.muster ? 'The field operator was at the muster gate, unhurt.' : `The field operator was ${Math.round(this.dist)} m from the reactor, still short of the muster gate.`); this.black = 1.1; }
     if (kind === 'shutdown') { this.storm.enabled = false; s.speed = 1; } if (kind === 'restored') { this.storm.enabled = false; }
   }
   _cine(dt) {

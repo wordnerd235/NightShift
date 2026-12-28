@@ -130,6 +130,17 @@ HUD is a dot, an interaction prompt and radio captions. Values are read from dia
 right mouse to lean in). Tab opens a paper round sheet with readings the player chose to write down,
 next to what the board said, because comparing the two is the puzzle.
 
+### Help for people who do not know chemical plants
+
+- **Briefing.** The control room explains the reactor, the hazard, the switched-off trip and the player's two jobs. The process is on hold until it ends, so listening costs nothing. After the first time it is two sentences.
+- **Task line** (`src/sim/guide.js`). It uses only what the player has read or been told, and the first steps are the same for every cause, so it does not give the answer away. It sends the player to the shutdown button at 110 C if no water is moving. It can be turned off.
+- **P&ID** (`src/game/pid.js`). On the desk and on key P. Every symbol has a note: what it is, what is normal, where it stands, how to use it. The process waits while it is open.
+- **Words.** On the radio, in the readings and in the report a tag number comes with what the thing is.
+
+### Boundary
+
+`src/game/zone.js` keeps the player on the unit. The rest is scenery. The road to the muster gate opens when the evacuation is called.
+
 ## 6. Structure
 
     src/config.js        every constant, commented

@@ -36,9 +36,9 @@ uniform highp sampler2DShadow tLamp; uniform vec2 uAtl;
 uniform vec3 uSunD,uSunC,uFlP,uFlC; uniform mat4 uSunM,uFlM; uniform highp sampler2DShadow tSun; uniform float uSunRes;
 // uLS: tile x, tile y, tile size (0 = no shadow) in atlas uv, 1/tan(half fov)
 vec3 lampUV(int i,vec3 v){ vec3 d=uLD[i].xyz,r=uLR[i].xyz; float z=dot(v,d); if(z<.05) return vec3(-1.); vec2 q=vec2(dot(v,r),dot(v,cross(r,d)))*uLS[i].w/z; if(abs(q.x)>.995||abs(q.y)>.995) return vec3(-1.);
-  float f=uLP[i].w,n=${LAMP_NEAR.toFixed(3)}; return vec3(uLS[i].xy+(q*.5+.5)*uLS[i].z,((f+n)-2.*f*n/z)/(f-n)*.5+.5); }
+  float f=uLP[i].w,n=${LAMP_NEAR.toFixed(3)}; return vec3(uLS[i].xy+(q*.5+.5)*vec2(uLS[i].z,uLS[i].z*uAtl.x/uAtl.y),((f+n)-2.*f*n/z)/(f-n)*.5+.5); }
 float lampShadow1(int i,vec3 v){ if(uLS[i].z<=0.) return 1.; vec3 s=lampUV(i,v); if(s.x<0.) return 1.; return SHTEX(tLamp,vec3(s.xy,s.z-.00002)); }
-float lampShadow(int i,vec3 v,float jit){ if(uLS[i].z<=0.) return 1.; vec3 s=lampUV(i,v); if(s.x<0.) return 1.; vec2 t=1./uAtl; vec2 lo=uLS[i].xy+t*2.,hi=uLS[i].xy+uLS[i].z-t*2.; float a=0.;
+float lampShadow(int i,vec3 v,float jit){ if(uLS[i].z<=0.) return 1.; vec3 s=lampUV(i,v); if(s.x<0.) return 1.; vec2 t=1./uAtl; vec2 lo=uLS[i].xy+t*2.,hi=uLS[i].xy+vec2(uLS[i].z,uLS[i].z*uAtl.x/uAtl.y)-t*2.; float a=0.;
   #if SHQ > 1
   for(int k=0;k<9;k++){ vec2 o=vec2(float(k%3)-1.,float(k/3)-1.)*1.35; a+=SHTEX(tLamp,vec3(clamp(s.xy+o*t,lo,hi),s.z-.00002)); } return a/9.;
   #else

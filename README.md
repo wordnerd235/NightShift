@@ -32,12 +32,19 @@ choose the branch and the `/docs` folder. After changing the code, run `npm run 
 |---|---|
 | W A S D, mouse | Walk and look |
 | Shift | Run |
-| E | Use, or note a gauge. Hold for valves and the shutdown button |
+| E | Use, or read a gauge. Hold for valves and the shutdown button |
+| P | P&ID, the map of the unit. Also on the desk where you start. The clock stops while it is open |
+| Space | Skip the opening briefing |
 | Right mouse | Look closer |
 | R, then a number | Radio |
 | F | Flashlight |
-| Tab | Round sheet |
+| Tab | Your readings |
 | Esc | Pause |
+
+## New to chemical plants?
+
+The control room explains the job when a shift starts, and the clock does not run while it talks. A line at the top
+left says what to do next and a marker shows where. Turn both off with **Show what to do next** in the menu for a harder run.
 
 ## Check the frame rate
 
@@ -60,6 +67,7 @@ hardware yet.** If it runs slowly, resolution drops by itself down to 60 %. Afte
 | `T=115` | Start at a reactor temperature |
 | `speed=3` | Process speed |
 | `autostart=1` | Skip the menu |
+| `nobrief=1` | Start without the briefing |
 
 Example: `?state=flare` goes straight to the shutdown ending.
 

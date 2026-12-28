@@ -1,6 +1,7 @@
 // The task line, the drawing and the boundary: help that has to be right, and must not give the answer away.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { Shift } from '../src/sim/shift.js';
 import { objective } from '../src/sim/guide.js';
 import { PID_ITEMS, PID_SETS } from '../src/game/pid.js';
@@ -24,3 +25,4 @@ test('the boundary keeps the player near the reactor until the evacuation opens 
   for (const [x, z] of [[0, 0], [12, 12], [-8, 10]]) assert.equal(keepIn(x, z, false)[2], 0); for (const [x, z] of [[40, 0], [-30, 18], [0, -20], [5, 20]]) { const [a, b, d] = keepIn(x, z, false); assert.ok(d > 0 && Math.hypot(a, b) < 23); }
   assert.equal(keepIn(-30, 18.5, true)[2], 0); assert.equal(keepIn(-37.5, 21.6, true)[2], 0); for (let i = 0; i <= 20; i++) assert.ok(keepIn(-8.2 - 1.8 * i / 20, 13 + 3.5 * i / 20, true)[2] < 0.01, 'the way out is unbroken');
 });
+test('lamp shadows look up their own tile, also when the atlas is not square', () => { const t = fs.readFileSync(new URL('../src/render/shading.js', import.meta.url), 'utf8'); assert.equal(t.match(/uLS\[i\]\.z\*uAtl\.x\/uAtl\.y/g)?.length, 2); });

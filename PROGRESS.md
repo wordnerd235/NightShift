@@ -3,7 +3,7 @@
 ## Done
 - [x] 1. Design and progress documents
 - [x] 2. Area around the reactor at final visual quality
-- [x] 3. Process model, 24 tests, complete playable run
+- [x] 3. Process model, headless tests, complete playable run
 - [x] 4. Flare ending
 - [x] 5. Rest of unit, three causes, three endings, sound, incident report
 - [x] 6. Polish: review passes, benchmark mode, static build in `docs/`
@@ -11,7 +11,7 @@
 ## Checked, and how
 | What | How | Result |
 |---|---|---|
-| Every cause and every ending | `npm test`, headless model | 24 pass |
+| Every cause and every ending | `npm test`, headless model | 35 pass, including the help line, the drawing and the boundary |
 | Full shifts with real key and mouse input | `tools/play.mjs`: valve, pump, transmitter, shutdown from grade, shutdown from the deck, loss | See the table below |
 | Static build under a sub-path, menu, HUD, pause and resume | `tools/ui.mjs` against `docs/` | Pass |
 | Report prints on one A4 page | PDF from each ending | 1 page each |
@@ -25,6 +25,15 @@
 | esd (HS-200B at grade), deck (HS-200C on the reactor deck) | Shutdown |
 | loss (run to the muster gate) | Loss of containment |
 
+| novice (hears the briefing, opens the P&ID, then only follows the task line) | Cooling restored |
+| edge (runs at each side of the unit) | Stopped with a message |
+
+## Round 2: player feedback
+- See-through walls, floating parts and loose pipe ends: `node tools/audit.mjs --step 3` walks the playable area and lists them. It went from 18, 51 and 143 to none. The substation was missing a wall.
+- Lamp shadows were read from the wrong part of the shadow map since milestone 2, which drew dark bands and odd shapes on walls and columns. Fixed and tested.
+- The player stays inside the unit until the evacuation. Chain barriers show where it ends.
+- Briefing, task line with marker, interactive P&ID, plain-language radio, readings and report.
+
 ## Not checked
 - **No GPU was available.** Every screenshot came from software rendering. The picture should match, but
   **no frame rate has been measured on real hardware**, and driver-specific faults cannot be ruled out.
@@ -33,7 +42,7 @@
 - Firefox and Safari were not tried.
 
 ## Known limits
-- A player who already knows the unit can finish in three to seven minutes. An untouched run takes about ten to eleven.
+- A player who already knows the unit, or follows the task line quickly, can finish in three to seven minutes. An untouched run takes about ten to eleven.
 - The control room speaks in captions with a synthesised radio murmur, not real words.
 - Flame edges use a dither pattern that changes every frame. It shows as dots in a still image.
 - The process model is lumped and tuned for a playable, credible story. It is not for design use.

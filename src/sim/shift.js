@@ -73,7 +73,7 @@ export class Shift {
   _judge() {
     const p = this.p; if (this.outcome) return;
     if (p.ruptured) { this.outcome = 'loss'; return; }
-    if (p.esd) { if (p.T < OUTCOME.shutdownTemp && p.Pg < OUTCOME.shutdownBarg) { this.outcome = 'shutdown'; this.note('process', `The reactor is safe: vented, and down to ${n0(p.T)} \u00b0C and ${n1(p.Pg)} bar.`); } return; }
+    if (p.esd) { if (p.T < OUTCOME.shutdownTemp && p.Pg < OUTCOME.shutdownBarg) { this.outcome = 'shutdown'; this.note('process', `The reactor is safe. The feed is closed, the vent is open, and it is at ${n0(p.T)} \u00b0C and ${n1(p.Pg)} bar.`); } return; }
     if (this.acted && this.fall >= OUTCOME.settleHold && p.T < p.peakT - OUTCOME.settleDrop) { // the operator confirms with one last local reading, or the board does it alone after a while
       this.settledAt ??= this.real; const last = this.read['TG-201']; if (!(last && last.t > this.fixedAt && last.v <= p.peakT - 1) && this.real - this.settledAt < OUTCOME.confirmWait) return; if (!p.forecast('none')) return; this.outcome = 'restored'; this.note('process', `The reactor is under control at ${n0(p.T)} \u00b0C and falling.`); }
   }
