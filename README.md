@@ -18,8 +18,10 @@ You need [Node.js](https://nodejs.org) 22 or newer.
     npm run build      writes the static site to docs/
 
 Use Chrome or Edge with hardware acceleration on. On a laptop with two graphics chips, check the line
-at the bottom of the menu: it names the chip the browser is using. If it says Intel, open Windows
-Settings, System, Display, Graphics, add your browser and choose High performance, then restart it.
+in the menu that names the graphics chip: it shows what the browser is using. If it says Intel, open
+`edge://flags/#force-high-performance-gpu` (or `chrome://flags/...`), choose Enabled and press Restart. The other way
+is Windows Settings, System, Display, Graphics, your browser, High performance, then `edge://restart`. The NVIDIA
+Control Panel alone does not do it: Windows overrides its choice.
 
 ## Put it on GitHub Pages
 
