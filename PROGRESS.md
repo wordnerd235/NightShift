@@ -45,6 +45,16 @@
 - Lines with live numbers are whole recorded sentences, one per value. A value outside the recorded range, or a voice file that did not load, falls back to the old murmur with the caption.
 - Checked by transcribing the clips with an offline speech recogniser. Nobody has judged how they sound.
 
+## Round 5: first real frame rates, and the flare
+
+- Measured by the player on the target laptop (RTX 4060 Laptop, Edge, High, 2116x1080): 91 to 136 fps, worst 1 % at
+  79 to 118 fps. Slowest view: flare from the road, 91 fps, 10.7 ms. Edge needed `edge://flags/#force-high-performance-gpu`.
+- The flame slid up and down. Its scroll was running time times a rate that depended on flame length, and the length
+  wobbled, so the error grew with time played. The rise is now added up frame by frame. `node tools/flame-motion.mjs 8`
+  films it after 8 minutes: before, sliding down in 20 of 47 frames; now 0.
+- The fire is carried along the wind and billows form at the tip and ride up. More samples through the flame on every
+  quality level (High 64 to 96). That cost has not been measured on the RTX 4060 yet.
+
 ## Not checked
 - **No GPU was available.** Every screenshot came from software rendering. The picture should match, but
   **no frame rate has been measured on real hardware**, and driver-specific faults cannot be ruled out.

@@ -34,12 +34,14 @@ export class Flame {
  // distance field of the flame body: positive inside. h: height share of the visible flame
  float field(vec3 p,out float h,out float core,out float smk){ vec3 q=p-uP; h=q.y/uL; core=0.; smk=0.; if(h<-.01) return -1.;
   float hc=max(h,0.); vec2 ax=uWind*uL*(hc*.55+hc*hc*.62); // the jet starts upright, then the wind takes it
-  float s=1./uL; float v=uAge*(1.15+.25/(.15+uL*.03)); 
-  vec3 a=vec3(q.x,q.y,q.z)*s; vec3 w1=vec3(n3(a*vec3(.55,.40,.55)+vec3(0.,-v*.17,.3)),n3(a*vec3(.55,.40,.55)+vec3(.37,-v*.17,.7)),n3(a*vec3(1.3,.8,1.3)+vec3(.1,-v*.30,.5)))-.5;
+  float s=1./uL; float v=uAge; // how far the fire has risen so far, added up in update(). Never multiply a running time by something that changes: the pattern then slides back and forth
+  vec3 g=vec3(uWind.x,1.,uWind.y); g.xz*=.95; // the way the fire travels: up, and along the lean. The pattern is carried, never skewed
+  vec3 a0=q*s,a=a0-g*v*.38; vec3 b=(a0-g*v*.42)*vec3(.55,.40,.55); vec3 w1=vec3(n3(b+vec3(0.,0.,.3)),n3(b+vec3(.37,0.,.7)),n3((a0-g*v*.38)*vec3(1.3,.8,1.3)+vec3(.1,0.,.5)))-.5;
   vec2 d=q.xz-ax-w1.xy*uL*(.05+.62*hc); float r=length(d)*s;
-  float R=uWide+.275*pow(hc,.60)*(1.-smoothstep(.55,1.35,hc)*.45); 
-  float n1=n3(a*vec3(1.9,1.05,1.9)+w1*.35+vec3(0.,-v*.40,0.)),n2=n3(a*vec3(5.2,2.7,5.2)+w1*.8+vec3(.2,-v*.86,.1)),n4=n3(a*vec3(12.,6.5,12.)+vec3(.5,-v*1.7,.4));
-  float n=n1*.52+n2*.31+n4*.17; float edge=1.-r/R; float gap=smoothstep(.52,1.42,h+w1.z*.45);
+  float puff=n3(vec3(.31,hc*.85-v*.35,.77))-.5; // swellings that form at the tip of the stack and ride up
+  float R=(uWide+.275*pow(hc,.60)*(1.-smoothstep(.55,1.35,hc)*.45))*(1.+puff*.85*smoothstep(.04,.35,hc)); 
+  float n1=n3(a*vec3(1.9,1.25,1.9)+w1*.45+vec3(0.,0.,v*.05)),n2=n3(a*vec3(4.9,3.1,4.9)+w1*1.1+vec3(.2,0.,.1-v*.09)),n4=n3(a*vec3(10.5,7.2,10.5)+w1*1.6+vec3(.5,0.,.4+v*.13));
+  float n=n1*.52+n2*.31+n4*.17; float edge=1.-r/R; float gap=smoothstep(.52,1.42,h+w1.z*.45-puff*.35);
   smk=clamp((edge+.35)*.9+(n-.5)*3.2,0.,1.)*smoothstep(.70,1.25,h)*smoothstep(2.3,1.2,h);
   float f=edge*1.05+(n-.5)*(1.5+2.9*hc)-gap*1.05-1.8*smoothstep(1.02,1.30,h)+.12; core=clamp(edge*1.1-hc*.42+(n2-.5)*.7,0.,1.); return f; }
  void main(){ vec3 ro=cameraPosition,rd=normalize(vW-cameraPosition); float a,b; if(!box(ro,rd,a,b)) discard; b=min(b,limit(rd)); if(b<=a) discard;
@@ -52,7 +54,7 @@ export class Flame {
     this.L = 0; this.t = 0; this.set(0);
   }
   set(L) { this.L = L; const u = this.u, on = L > 0.05; for (const m of this.ms) m.visible = on; if (!on) return; u.uL.value = L; const p = u.uP.value, w = u.uWind.value, far = u.uSmoke.value > 0 ? 2.1 : 1.35, r = L * 0.46; const ex = w.x * L * (far * 0.55 + far * far * 0.62), ez = w.y * L * (far * 0.55 + far * far * 0.62); u.uLo.value.set(p.x - r + Math.min(0, ex), p.y - 0.02 * L, p.z - r + Math.min(0, ez)); u.uHi.value.set(p.x + r + Math.max(0, ex), p.y + L * far, p.z + r + Math.max(0, ez)); place(this.ms, u.uLo.value, u.uHi.value); }
-  update(dt) { this.t += dt; this.u.uAge.value += dt * (0.9 + 6 / (2 + this.L)); }
+  update(dt) { this.t += dt; const L = this.L, a = this.u.uAge; a.value = (a.value + dt * (0.9 + 6 / (2 + L)) * (1.15 + 0.25 / (0.15 + L * 0.03))) % 10000; } // about two hours, long before the numbers get too big for the shader
 }
 
 export class Fireball {
@@ -74,5 +76,5 @@ export class Fireball {
 // The flare stack: visible flame, its light, flicker and the shadow it throws
 export class Flare {
   constructor(gfx) { this.g = gfx; const [x, , z] = FLARE.base; this.f = new Flame(gfx, [x, FLARE.tip + 0.6, z], { smoke: 0.55 }); this.L = 0; this.target = 0; this.t = 0; this.k = 0; }
-  update(dt, length) { this.t += dt; const up = length > this.L; this.L += (length - this.L) * Math.min(1, dt * (up ? 1.5 : 0.7)); const t = this.t, fl = 1 + 0.085 * Math.sin(t * 7.3 + Math.sin(t * 3.1) * 2) + 0.06 * Math.sin(t * 13.7 + 1.3) + 0.05 * Math.sin(t * 2.3); const L = this.L * (1 + 0.035 * Math.sin(t * 1.9) + 0.02 * Math.sin(t * 4.3)); this.f.set(L); this.f.update(dt); const k = this.k = Math.min(1.5, (this.L / FLARE.refLength) ** 2 * fl); const c = FLARE.light; U.uFlC.value.setRGB(c[0] * k, c[1] * k, c[2] * k); if (this.L < 3) U.uFlC.value.setRGB(0, 0, 0); }
+  update(dt, length) { this.t += dt; const up = length > this.L; this.L += (length - this.L) * Math.min(1, dt * (up ? 1.5 : 0.7)); const t = this.t, fl = 1 + 0.085 * Math.sin(t * 7.3 + Math.sin(t * 3.1) * 2) + 0.06 * Math.sin(t * 13.7 + 1.3) + 0.05 * Math.sin(t * 2.3); this.f.set(this.L); this.f.update(dt); const k = this.k = Math.min(1.5, (this.L / FLARE.refLength) ** 2 * fl); const c = FLARE.light; U.uFlC.value.setRGB(c[0] * k, c[1] * k, c[2] * k); if (this.L < 3) U.uFlC.value.setRGB(0, 0, 0); }
 }

@@ -13,9 +13,9 @@ export const GFX = {
   minScale: 0.6,      // adaptive resolution never goes below this
   quality: {
     // capH: internal render height; tex: material texture size; shadowTile: one lamp tile in the 4x6 atlas
-    low:    { capH: 720,  msaa: 2, tex: 512,  aniso: 2, shadowTile: 512,  sun: 1024, rainMap: 1024, refl: 0.35, ao: 6,  fogSteps: 3, lamps: 9,  shadowTaps: 1, flashShadow: false, rain: 5000,  splash: 700,  flareSteps: 28, skySteps: 1 },
-    medium: { capH: 1080, msaa: 4, tex: 1024, aniso: 4, shadowTile: 512,  sun: 2048, rainMap: 2048, refl: 0.5,  ao: 10, fogSteps: 5, lamps: 13, shadowTaps: 1, flashShadow: true,  rain: 11000, splash: 1500, flareSteps: 44, skySteps: 2 },
-    high:   { capH: 1080, msaa: 4, tex: 1024, aniso: 8, shadowTile: 1024, sun: 2048, rainMap: 2048, refl: 0.5,  ao: 14, fogSteps: 7, lamps: 16, shadowTaps: 2, flashShadow: true,  rain: 18000, splash: 2600, flareSteps: 64, skySteps: 2 },
+    low:    { capH: 720,  msaa: 2, tex: 512,  aniso: 2, shadowTile: 512,  sun: 1024, rainMap: 1024, refl: 0.35, ao: 6,  fogSteps: 3, lamps: 9,  shadowTaps: 1, flashShadow: false, rain: 5000,  splash: 700,  flareSteps: 32, skySteps: 1 },
+    medium: { capH: 1080, msaa: 4, tex: 1024, aniso: 4, shadowTile: 512,  sun: 2048, rainMap: 2048, refl: 0.5,  ao: 10, fogSteps: 5, lamps: 13, shadowTaps: 1, flashShadow: true,  rain: 11000, splash: 1500, flareSteps: 60, skySteps: 2 },
+    high:   { capH: 1080, msaa: 4, tex: 1024, aniso: 8, shadowTile: 1024, sun: 2048, rainMap: 2048, refl: 0.5,  ao: 14, fogSteps: 7, lamps: 16, shadowTaps: 2, flashShadow: true,  rain: 18000, splash: 2600, flareSteps: 96, skySteps: 2 },
   },
 };
 
