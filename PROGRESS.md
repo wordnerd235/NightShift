@@ -56,9 +56,8 @@
   quality level (High 64 to 96). That cost has not been measured on the RTX 4060 yet.
 
 ## Not checked
-- **No GPU was available.** Every screenshot came from software rendering. The picture should match, but
-  **no frame rate has been measured on real hardware**, and driver-specific faults cannot be ruled out.
-  Press **Test this computer** in the menu on the target laptop first.
+- **Built without a GPU.** Every screenshot here came from software rendering. Frame rates come only from the player's
+  RTX 4060 table in round 5, taken before the finer flame.
 - **Nobody has listened to the sound.** Levels were measured, character was not judged.
 - Firefox and Safari were not tried.
 
@@ -68,7 +67,7 @@
 - The process model is lumped and tuned for a playable, credible story. It is not for design use.
 
 ## Next, if work continues
-1. Read the benchmark from the RTX 4060 and tune the High preset (fog steps, lamps, flare steps).
+1. Compare a new RTX 4060 table with round 5 to see what the finer flame costs.
 2. Listen on speakers and headphones, then rebalance.
 
 ## Windows crash (reported by the player, Edge, "Web page caused context loss and was blocked")
