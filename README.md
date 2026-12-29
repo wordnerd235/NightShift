@@ -5,7 +5,7 @@ cooling water to batch reactor R-201 is failing. You are the field operator. Rea
 compare them with what the control room sees, find the cause, then restore cooling or shut the unit
 down. The cause changes from run to run and an untouched run lasts about ten minutes.
 
-Everything you see and hear is generated in code. There are no downloaded models, textures or sounds.
+Everything you see is generated in code, and so is every sound except the radio voices. Those are recorded with Google Cloud Text-to-Speech (Chirp 3 HD) and included, so playing needs no key and contacts no other service.
 The plant is fictional and the chemicals are unnamed on purpose.
 
 ## Run it
@@ -82,6 +82,8 @@ These need Playwright with Chromium.
 | `tools/play.mjs` | Plays full shifts with real key and mouse events and checks ending, report and console |
 | `tools/ui.mjs` | Serves `docs/` under a sub-path like GitHub Pages and checks menu, HUD, pause and benchmark |
 | `tools/start.mjs` | Startup and crash recovery checks |
+| `tools/voice.mjs` | Records the radio voices. Only needed after changing a line in `src/sim/lines.js` (needs a Google key and ffmpeg) |
+| `tools/voice-check.mjs` | Checks that every radio line has a recording, plays, and stands clear of the noise |
 | `tools/audio.mjs` | Renders the sound offline and measures level and clipping |
 
 Design decisions and the safety logic are in [DESIGN.md](DESIGN.md). Status is in [PROGRESS.md](PROGRESS.md).

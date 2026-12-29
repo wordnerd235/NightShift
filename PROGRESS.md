@@ -39,6 +39,12 @@
 - `node tools/fit.mjs` replaces the old 5 cm contact test with an exact one (4 mm, triangle to triangle). It also lists ends that stop short, parts that run through each other, and places where the ground you see is not the ground you stand on. Loose groups went from 133 to none, falls from 16 to none.
 - `node tools/look-over.mjs` takes evenly lit inspection photos. That is how the overlaps were found.
 
+## Round 4: real radio voices
+- Every radio line is spoken: the control room (Charon) and the player (Aoede), both Google Chirp 3 HD, the voices chosen for Playnes.
+- All lines live in `src/sim/lines.js`. `node tools/voice.mjs` records what is missing. `test/lines.test.js` plays 240 random shifts and fails if anything said has no recording.
+- Lines with live numbers are whole recorded sentences, one per value. A value outside the recorded range, or a voice file that did not load, falls back to the old murmur with the caption.
+- Checked by transcribing the clips with an offline speech recogniser. Nobody has judged how they sound.
+
 ## Not checked
 - **No GPU was available.** Every screenshot came from software rendering. The picture should match, but
   **no frame rate has been measured on real hardware**, and driver-specific faults cannot be ruled out.
@@ -48,7 +54,6 @@
 
 ## Known limits
 - A player who already knows the unit, or follows the task line quickly, can finish in three to seven minutes. An untouched run takes about ten to eleven.
-- The control room speaks in captions with a synthesised radio murmur, not real words.
 - Flame edges use a dither pattern that changes every frame. It shows as dots in a still image.
 - The process model is lumped and tuned for a playable, credible story. It is not for design use.
 

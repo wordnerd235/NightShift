@@ -1,10 +1,12 @@
 // All sound is synthesised with WebAudio: weather, machines, alarms, flare and a radio voice.
 import { STORM, FLARE } from '../config.js';
+// The recorded radio voices, made by tools/voice.mjs. Without them the game still runs, on the synthesised murmur.
+export const PACK = Object.values(import.meta.glob('../voice/voice.mp3', { query: '?url', import: 'default', eager: true }))[0]; export const CLIPS = Object.values(import.meta.glob('../voice/index.json', { import: 'default', eager: true }))[0] ?? {};
 
 const FORMANT = { a: [730, 1090, 2440], e: [530, 1840, 2480], i: [290, 2250, 2950], o: [560, 850, 2410], u: [310, 880, 2240], y: [300, 2100, 2800] };
 
 export class Sound {
-  constructor() { this.ctx = null; this.vol = 0.8; this.k = 0; this.radioEnd = 0; }
+  constructor() { this.ctx = null; this.vol = 0.8; this.k = 0; this.turn = 0; this.voices = []; this.said = { voice: 0, murmur: 0, miss: '' }; this.pack = null; this.got = 0; this._fetchPack(); }
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C(); this.sr = c.sampleRate;
@@ -40,8 +42,29 @@ export class Sound {
     this.fire = this.loop(this.brown, this.spot([0, 5, 0], 20, 0.8), { type: 'lowpass', f: 380 });
   }
   _alarms() { const c = this.ctx; const mk = (p, type, bp) => { const o = c.createOscillator(); o.type = type; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = bp; f.Q.value = 0.8; const g = c.createGain(); g.gain.value = 0; o.connect(f); f.connect(g); g.connect(this.spot(p, 9, 0.9)); o.start(); return { o, g: g.gain }; }; this.horn = mk([5, 4.4, 4.4], 'square', 900); this.siren = mk([-12, 6.5, 6], 'sawtooth', 1100); this.hornOn = 0; this.sirenOn = false; }
-  _radio() { const c = this.ctx; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 430; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2700; lp.Q.value = 1.2; const sh = c.createWaveShaper(); const cu = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 3.2) * 0.8; } sh.curve = cu; const g = c.createGain(); g.gain.value = 1.0; hp.connect(sh); sh.connect(lp); lp.connect(g); g.connect(this.master); this.rin = hp; }
+  _radio() { const c = this.ctx; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 430; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2700; lp.Q.value = 1.2; const sh = c.createWaveShaper(); const cu = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 3.2) * 0.8; } sh.curve = cu; const g = c.createGain(); g.gain.value = 1.0; hp.connect(sh); sh.connect(lp); lp.connect(g); g.connect(this.master); this.rin = hp;
+    // the recorded voices take a gentler path: a hand-held radio's band and a little grit, but every word stays clear
+    const vh = c.createBiquadFilter(), vp = c.createBiquadFilter(), vs = c.createWaveShaper(), vl = c.createBiquadFilter(), vg = c.createGain(); vh.type = 'highpass'; vh.frequency.value = 330; vh.Q.value = 0.8; vp.type = 'peaking'; vp.frequency.value = 1900; vp.gain.value = 5; vp.Q.value = 0.8; vl.type = 'lowpass'; vl.frequency.value = 3600; vl.Q.value = 0.8; const vc = new Float32Array(513); for (let i = 0; i < 513; i++) { const x = i / 256 - 1; vc[i] = Math.tanh(x * 2.2) / 1.5; } vs.curve = vc; vg.gain.value = 2.2; vh.connect(vp); vp.connect(vs); vs.connect(vl); vl.connect(vg); vg.connect(this.master); this.vin = vh; }
   burst(t, dur, amp, f = 1800, out = this.rin, q = 0.5, type = 'bandpass') { const c = this.ctx, s = c.createBufferSource(); s.buffer = this.white; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + Math.min(0.006, dur * 0.2)); g.gain.setValueAtTime(amp, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * 2); s.stop(t + dur + 0.02); }
+  // One download for all the voices, asked for as soon as the page opens. A line can play once its own bytes are in, and the
+  // briefing comes first, so nobody waits for the whole file.
+  async _fetchPack(tries = 3) {
+    if (!PACK) return; const size = Math.max(...Object.values(CLIPS).map((c) => c[0] + c[1]));
+    for (let i = 0; i < tries && this.got < size; i++) { try { const r = await fetch(PACK); if (!r.ok) throw new Error(`HTTP ${r.status}`); const buf = new Uint8Array(size), rd = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; if (n + value.length > size) throw new Error('voices and index do not match'); buf.set(value, n); n += value.length; if (n > this.got) { this.pack = buf.buffer; this.got = n; } } if (n < size) throw new Error('download cut short'); } catch (e) { this.packError = e.message; await new Promise((s) => setTimeout(s, 1500 * (i + 1))); } }
+  }
+  // stops whoever is talking
+  hush() { this.turn++; for (const s of this.voices) { try { s.stop(); } catch { /* not started yet */ } } this.voices = []; if (this.ctx) this.world.gain.setTargetAtTime(1, this.ctx.currentTime, 0.2); }
+  // Says a line over the radio and returns how long it takes. line: { text, parts } from sim/lines.js.
+  say(line, you = false) {
+    const parts = line.parts ?? [line.text], who = you ? 'field' : 'control', cl = parts.map((t) => CLIPS[`${who}|${t}`]); this.hush(); if (cl.some((c) => !c || c[0] + c[1] > this.got)) { this.last = 'murmur'; this.said.murmur++; this.said.miss = parts.find((t, i) => !cl[i]) ?? 'still loading'; return this.speak(line.text, you); }
+    const GAP = 0.16, LEAD = 0.22, T = LEAD + cl.reduce((a, c) => a + c[2] + GAP, 0) + 0.12; this.last = 'voice'; this.said.voice++; if (!this.ctx) return T; const c = this.ctx, turn = this.turn;
+    Promise.all(cl.map((q) => c.decodeAudioData(this.pack.slice(q[0], q[0] + q[1])))).then((bufs) => {
+      if (turn !== this.turn) return; const t0 = c.currentTime + 0.03, w = this.world.gain; w.setTargetAtTime(0.42, t0, 0.12); w.setTargetAtTime(1, t0 + T - 0.1, 0.35);
+      this.burst(t0, 0.07, 0.55, 2200); let t = t0 + LEAD; bufs.forEach((b, i) => { const s = c.createBufferSource(); s.buffer = b; s.connect(this.vin); s.start(t); this.voices.push(s); t += cl[i][2] + GAP; });
+      const h = c.createBufferSource(), hg = c.createGain(); h.buffer = this.white; h.loop = true; hg.gain.value = 0.012; h.connect(hg); hg.connect(this.vin); h.start(t0 + 0.04); h.stop(t0 + T); this.voices.push(h); this.burst(t0 + T - 0.1, 0.13, 0.4, 1700); // key click, a little channel hiss, squelch tail
+    }, (e) => { this.packError = e.message; if (turn === this.turn) this.speak(line.text, you); });
+    return T;
+  }
   static speechTime(text) { return 0.55 + text.split(/\s+/).length * 0.27 + (text.match(/[.,?!]/g) || []).length * 0.16; }
   // speech-like babble from the text: vowels set the formants, consonants add noise, punctuation adds pauses
   speak(text, you = false) {
